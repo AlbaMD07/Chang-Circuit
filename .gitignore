@@ -1,0 +1,5 @@
+third_party_private/
+builds/**/*.zip
+builds/**/*.z0*
+__pycache__/
+*.pyc

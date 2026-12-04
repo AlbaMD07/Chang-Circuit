@@ -1,0 +1,147 @@
+{
+ "layout": "circuit_gp",
+ "frame": "ac map frame: x = AC x, y = -AC z, z = AC y (true north unknown)",
+ "centreline_length_m": 4560.7,
+ "ai_line_length_m": 4519.2,
+ "direction": "clockwise",
+ "width_m": {
+  "p1": 10.98,
+  "p10": 11.26,
+  "p50": 12.77,
+  "p90": 18.03,
+  "p99": 23.33
+ },
+ "z_m": {
+  "min": 0.34,
+  "max": 8.52
+ },
+ "timing_line": {
+  "left": [
+   -564.331,
+   -154.815,
+   8.075
+  ],
+  "right": [
+   -523.722,
+   -175.313,
+   8.106
+  ]
+ },
+ "timing_line_offset_from_centre_point_m": 0.058,
+ "grid_slots": 41,
+ "pit_boxes": 41,
+ "pit_line_length_m": 2246.1,
+ "corners_detected": 11,
+ "corners": [
+  {
+   "s_m": 444.0,
+   "s_from": 405.0,
+   "s_to": 477.0,
+   "direction": "right",
+   "heading_change_deg": -75.6,
+   "radius_m": 32.7,
+   "x": -334.31,
+   "y": 224.66
+  },
+  {
+   "s_m": 1461.0,
+   "s_from": 1407.0,
+   "s_to": 1575.0,
+   "direction": "right",
+   "heading_change_deg": -177.5,
+   "radius_m": 37.4,
+   "x": 653.65,
+   "y": 9.06
+  },
+  {
+   "s_m": 2394.0,
+   "s_from": 2337.0,
+   "s_to": 2440.0,
+   "direction": "left",
+   "heading_change_deg": 47.3,
+   "radius_m": 102.8,
+   "x": -217.2,
+   "y": 63.34
+  },
+  {
+   "s_m": 2686.0,
+   "s_from": 2648.0,
+   "s_to": 2748.0,
+   "direction": "left",
+   "heading_change_deg": 108.4,
+   "radius_m": 37.3,
+   "x": -426.14,
+   "y": -135.42
+  },
+  {
+   "s_m": 2873.0,
+   "s_from": 2771.0,
+   "s_to": 2914.0,
+   "direction": "left",
+   "heading_change_deg": 87.0,
+   "radius_m": 83.0,
+   "x": -273.71,
+   "y": -183.54
+  },
+  {
+   "s_m": 3018.0,
+   "s_from": 2988.0,
+   "s_to": 3109.0,
+   "direction": "right",
+   "heading_change_deg": -65.4,
+   "radius_m": 65.4,
+   "x": -196.6,
+   "y": -61.89
+  },
+  {
+   "s_m": 3401.0,
+   "s_from": 3357.0,
+   "s_to": 3444.0,
+   "direction": "right",
+   "heading_change_deg": -72.7,
+   "radius_m": 51.0,
+   "x": 174.44,
+   "y": -88.46
+  },
+  {
+   "s_m": 3592.0,
+   "s_from": 3545.0,
+   "s_to": 3706.0,
+   "direction": "right",
+   "heading_change_deg": -144.6,
+   "radius_m": 52.5,
+   "x": 200.42,
+   "y": -273.26
+  },
+  {
+   "s_m": 3767.0,
+   "s_from": 3730.0,
+   "s_to": 3895.0,
+   "direction": "left",
+   "heading_change_deg": 75.3,
+   "radius_m": 102.6,
+   "x": 59.39,
+   "y": -236.44
+  },
+  {
+   "s_m": 3965.0,
+   "s_from": 3936.0,
+   "s_to": 3995.0,
+   "direction": "right",
+   "heading_change_deg": -24.5,
+   "radius_m": 121.4,
+   "x": -124.84,
+   "y": -274.36
+  },
+  {
+   "s_m": 4429.0,
+   "s_from": 4390.0,
+   "s_to": 4466.0,
+   "direction": "right",
+   "heading_change_deg": -117.1,
+   "radius_m": 20.4,
+   "x": -585.39,
+   "y": -288.57
+  }
+ ]
+}

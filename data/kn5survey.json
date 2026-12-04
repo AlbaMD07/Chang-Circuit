@@ -1,0 +1,351 @@
+{
+ "buildings.kn5": {
+  "meshes": 71,
+  "tris": 130196,
+  "materials": 21,
+  "textures": 23,
+  "phys": {},
+  "bounds": [
+   [
+    -3441.4,
+    -3.4,
+    -589.7
+   ],
+   [
+    841.4,
+    217.0,
+    1287.3
+   ]
+  ],
+  "top_materials": [
+   [
+    "03 - Default",
+    44134
+   ],
+   [
+    "06 - Default",
+    33200
+   ],
+   [
+    "01 - Default",
+    19729
+   ],
+   [
+    "07 - Default",
+    8399
+   ],
+   [
+    "Material #607",
+    8106
+   ],
+   [
+    "10 - Default",
+    5590
+   ],
+   [
+    "08 - Default",
+    3093
+   ],
+   [
+    "Material #696",
+    2928
+   ],
+   [
+    "22 - Default",
+    1152
+   ],
+   [
+    "12 - Default",
+    1046
+   ],
+   [
+    "02 - Default",
+    814
+   ],
+   [
+    "11 - Default",
+    762
+   ]
+  ]
+ },
+ "chang.kn5": {
+  "meshes": 218,
+  "tris": 569275,
+  "materials": 17,
+  "textures": 37,
+  "phys": {
+   "WALL": [
+    1,
+    1333
+   ],
+   "CARPET": [
+    1,
+    1578
+   ],
+   "CURB": [
+    12,
+    37894
+   ],
+   "DRAIN": [
+    1,
+    5857
+   ],
+   "CONCRETEON": [
+    2,
+    1184
+   ],
+   "CONCRETEOFF": [
+    1,
+    1483
+   ],
+   "ROAD": [
+    13,
+    32175
+   ]
+  },
+  "bounds": [
+   [
+    -968.3,
+    0.2,
+    -600.5
+   ],
+   [
+    747.9,
+    12.2,
+    541.8
+   ]
+  ],
+  "top_materials": [
+   [
+    "Material #667",
+    363561
+   ],
+   [
+    "02 - Default",
+    43751
+   ],
+   [
+    "Material #31",
+    33453
+   ],
+   [
+    "Material #39",
+    33310
+   ],
+   [
+    "06 - Default",
+    23827
+   ],
+   [
+    "Material #668",
+    22502
+   ],
+   [
+    "21 - Default",
+    22418
+   ],
+   [
+    "Material #37",
+    12428
+   ],
+   [
+    "04 - Default",
+    2816
+   ],
+   [
+    "12 - Default",
+    2667
+   ],
+   [
+    "Material #924",
+    2147
+   ],
+   [
+    "22 - Default",
+    2000
+   ]
+  ]
+ },
+ "crowds.kn5": {
+  "meshes": 3,
+  "tris": 9227,
+  "materials": 2,
+  "textures": 3,
+  "phys": {},
+  "bounds": [
+   [
+    -577.0,
+    6.8,
+    -206.4
+   ],
+   [
+    143.1,
+    24.4,
+    156.3
+   ]
+  ],
+  "top_materials": [
+   [
+    "06 - Default",
+    7052
+   ],
+   [
+    "01 - Default",
+    2175
+   ]
+  ]
+ },
+ "land.kn5": {
+  "meshes": 41,
+  "tris": 111574,
+  "materials": 9,
+  "textures": 25,
+  "phys": {
+   "SAND": [
+    1,
+    16257
+   ],
+   "GRASS": [
+    1,
+    8662
+   ]
+  },
+  "bounds": [
+   [
+    -3463.8,
+    -24.5,
+    -929.6
+   ],
+   [
+    1131.6,
+    127.6,
+    1712.6
+   ]
+  ],
+  "top_materials": [
+   [
+    "Material #638",
+    53400
+   ],
+   [
+    "07 - Default",
+    17683
+   ],
+   [
+    "03 - Default",
+    16257
+   ],
+   [
+    "04 - Default",
+    11097
+   ],
+   [
+    "13 - Default",
+    8662
+   ],
+   [
+    "Material #923",
+    1800
+   ],
+   [
+    "01 - Default",
+    1000
+   ],
+   [
+    "08 - Default",
+    880
+   ],
+   [
+    "Material #35",
+    795
+   ]
+  ]
+ },
+ "layout_gp.kn5": {
+  "meshes": 96,
+  "tris": 25931,
+  "materials": 4,
+  "textures": 4,
+  "phys": {},
+  "bounds": [
+   [
+    -872.5,
+    0.2,
+    -372.9
+   ],
+   [
+    686.2,
+    10.1,
+    314.9
+   ]
+  ],
+  "top_materials": [
+   [
+    "02 - Default",
+    16378
+   ],
+   [
+    "07 - Default",
+    5028
+   ],
+   [
+    "03 - Default",
+    3457
+   ],
+   [
+    "04 - Default",
+    1068
+   ]
+  ]
+ },
+ "physical.kn5": {
+  "meshes": 34,
+  "tris": 440113,
+  "materials": 1,
+  "textures": 1,
+  "phys": {
+   "ROAD": [
+    18,
+    369988
+   ],
+   "RUNOFF": [
+    6,
+    51819
+   ],
+   "PITLANE": [
+    2,
+    14216
+   ],
+   "CONCRETEON": [
+    2,
+    1100
+   ],
+   "CONCRETEOFF": [
+    1,
+    32
+   ],
+   "WALL": [
+    5,
+    2958
+   ]
+  },
+  "bounds": [
+   [
+    -968.3,
+    0.2,
+    -513.5
+   ],
+   [
+    740.0,
+    16.8,
+    344.9
+   ]
+  ],
+  "top_materials": [
+   [
+    "01 - Default",
+    440113
+   ]
+  ]
+ }
+}
