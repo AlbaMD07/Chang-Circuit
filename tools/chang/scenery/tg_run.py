@@ -399,6 +399,35 @@ def _install_apron_meet():
     B.assemble = assemble
 
 
+# Chang B2: node-level choices in Mitja Bonca's buildings.kn5, whose materials are shared by unlike pieces ("03 - Default"
+# is the podium, the marshal-light panels, the gantry and the poles): CHANG_DROP_NODES (regex on node names) leaves
+# nodes out of the import; CHANG_SEAT_NODES (regex) moves the stand tiers to a copy of their material named
+# "<name> seats", so crowd_seats finds the seats and nothing else (lesson 24).  Only the kn5 named in CHANG_NODE_KN5.
+def _chang_nodes(k, base):
+    import copy
+    import re
+    if base not in os.environ.get("CHANG_NODE_KN5", "buildings.kn5").split(","):
+        return {}
+    drop = os.environ.get("CHANG_DROP_NODES", "")
+    seats = os.environ.get("CHANG_SEAT_NODES", "")
+    rep, made = {"dropped": [], "seats": []}, {}
+    for n, _ in k.world_meshes():
+        if n.verts is None or n.indices is None or not len(n.indices):
+            continue
+        if drop and re.fullmatch(drop, n.name):
+            n.indices = n.indices[:0]
+            rep["dropped"].append(n.name)
+        elif seats and re.fullmatch(seats, n.name):
+            if n.material not in made:
+                m = copy.deepcopy(k.materials[n.material])
+                m.name = f"{m.name} seats"
+                k.materials.append(m)
+                made[n.material] = len(k.materials) - 1
+            n.material = made[n.material]
+            rep["seats"].append(n.name)
+    return rep
+
+
 def install():
     from egoformats.track import CFG
     CFG.setdefault("objects", {})
@@ -417,6 +446,9 @@ def install():
                 print(f"[tg_run] {os.path.basename(str(path))}: {n} opaque materials' textures made fully opaque", file=sys.stderr)
         if load_mesh:
             st = _bake(k)
+            cn = _chang_nodes(k, os.path.basename(str(path)))
+            if cn.get("dropped") or cn.get("seats"):
+                print(f"[tg_run] {os.path.basename(str(path))}: nodes dropped {cn['dropped']}; seats {cn['seats']}", file=sys.stderr)
             if os.path.basename(str(path)) == "aragon.kn5":
                 g = _cut_his_ground(k)
                 if g["kept"] or g["cut"]:

@@ -36,6 +36,11 @@ T = f"eaid://environment_package/tracks/{CODE}/wep/"
 LAYER = "speedtrees"
 SRC = "bahrain_common__bahrain-speedtrees.layer.temp0.bin"
 BROADLEAF_M, TREE_SINK_M = 9.0, 0.15
+# Chang (lesson 26): Mitja Bonca's trees are land.kn5's ksTree models (Material #638: 1,068 trees, 6.5-11.4 m); his
+# trees2d01 strips (12 cards ~200 m wide, distant tree walls) are not single trees and stay out.  Buriram is tropical:
+# EA's palm for his shorter trees, broadleaf for his tall ones (Aragón used mesquite, a dry-steppe tree)
+TREE_KN5, TREE_MATS = "land.kn5", ("Material #638",)
+SHORT_KIND = "palm"
 GROUND_KEYS = ("grass", "sand", "rock", "apron", "gravel", "dirt", "soil", "grandstandhill", "concrete_ext", "terrain")
 EDGE_CLEAR_M = 6.0
 MAX_TREES = 1550           # Bahrain's own count (1,542 speedtrees): his 4,449 cards as full EA trees ran a render out of
@@ -46,10 +51,10 @@ MAX_TREES = 1550           # Bahrain's own count (1,542 speedtrees): his 4,449 c
 def cards(fn: Path) -> np.ndarray:
     """(x, z, height) of every tree card."""
     from acformats import kn5
-    k = kn5.read(str(fn / "aragon.kn5"), load_textures=False)
+    k = kn5.read(str(fn / TREE_KN5), load_textures=False)
     Ts = []
     for n, M in k.world_meshes():
-        if k.materials[n.material].name in ("trees_a", "trees_b", "trees_c"):
+        if n.verts is not None and k.materials[n.material].name in TREE_MATS:
             P = np.c_[n.verts["pos"].astype(float), np.ones(len(n.verts))] @ M
             Ts.append(P[n.indices.reshape(-1, 3), :3])
     Tt = np.concatenate(Ts)
@@ -112,7 +117,7 @@ def protos():
     by = {}
     for it in get_path(p.root, "instances").items:
         s = str(TS.to_jsonable(it))
-        for kind in ("mesquite", "broadleaf"):
+        for kind in ("mesquite", "broadleaf", "palm"):
             if f"spt_{kind}" in s:
                 M = np.array(get_path(it, "overrides.WorldObject.transform").as_floats()).reshape(4, 4)
                 by.setdefault(kind, []).append((it, float(np.linalg.norm(M[1, :3]))))
@@ -144,7 +149,7 @@ def main(pkg, gd, fn, out):
         if not len(hits):
             rep["no_ground"] += 1
             continue
-        kind = "broadleaf" if h >= BROADLEAF_M else "mesquite"
+        kind = "broadleaf" if h >= BROADLEAF_M else SHORT_KIND
         it, s0 = by[kind][rng.integers(len(by[kind]))]
         smin, smax = min(s for _, s in by[kind]), max(s for _, s in by[kind])
         sc = float(np.clip(s0 * rng.uniform(0.85, 1.15), smin * 0.8, smax * 1.2))

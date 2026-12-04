@@ -37,18 +37,17 @@ from kuwaitpkg.trackside import place
 T = f"eaid://environment_package/tracks/{CODE}/wep/"
 LAYER = "objects_functional"
 UP = np.array([0.0, 1.0, 0.0])
-# Fenryr's start-light box (render scene, material ac_aragon_start, which is also a sign sheet used round the lap, so it
-# can't be excluded by material): 22.83-23.46 m past the timing line, 5.64-7.40 m up, across -0.41..2.37 m, hanging
-# under his beam (underside 6.92 m; its top 0.48 m is inside the beam).  The terrain stage cuts it (CUT_*, below the
-# beam only, so the beam is untouched) and EA's working unit hangs from the beam in its place, as Bahrain's does from its
-# own (origin 5.8 m above the line; EA's unit measured: origin -1.41..+1.14 m tall, -0.48..+0.44 m deep, +-2.99 m wide:
-# its top meets the beam's underside).  One set of lights (the OCD rule; a first try in front of his box left his boxes
-# showing between EA's rods).
-BOX_F, BOX_ACROSS = (22.83, 23.46), (-0.41, 2.37)
-CUT_PAD_M, CUT_UP = 0.08, (5.50, 6.90)
-LIGHTS_F = (BOX_F[0] + BOX_F[1]) / 2 + 0.02     # EA's unit centred on his box along the line
+# Chang's gantry (buildings.kn5 startingLights01 / commercialHolder001, measured in the start frame, lesson 25): a beam
+# across the straight 191.06-191.98 m past the timing line, its underside 6.99 m over the line (the road there is 0.13 m
+# higher), and under its middle his static light box: 191.35-191.64 m along, -1.40..+0.84 m across, 5.19-6.79 m up.  The
+# terrain stage cuts the box (below the beam only, so the beam stays) and EA's working unit hangs from the beam in its
+# place, as Bahrain's does from its own (EA's unit: origin -1.41..+1.14 m tall, -0.48..+0.44 m deep, +-2.99 m wide: its
+# top meets the beam's underside at 5.81 + 1.14 = 6.95 m).  One set of lights (the OCD rule).  21.2 m ahead of pole.
+BOX_F, BOX_ACROSS = (191.35, 191.64), (-1.40, 0.84)
+CUT_PAD_M, CUT_UP = 0.08, (5.05, 6.93)
+LIGHTS_F = (BOX_F[0] + BOX_F[1]) / 2
 LIGHTS_ACROSS = (BOX_ACROSS[0] + BOX_ACROSS[1]) / 2
-LIGHTS_UP_M = 5.8
+LIGHTS_UP_M = 5.81
 SIGN_OUT_M = 1.5
 PODIUM_C, PODIUM_F = (498.70, 18.40, 272.90), (0.64, 0.0, -0.77)   # his podium steps' centre, its front (to the track)
 # 0.36: his balcony floor (measured in the 0.35 package: 0.65 m under racescenes' podium point, which stands at
@@ -223,16 +222,9 @@ def cutbox(gd, garage_boxes, out):
     F[0, :3], F[1, :3], F[2, :3], F[3, :3] = across, UP, fwd, mid
     box = {"frame": [float(v) for v in F.ravel()], "x": [BOX_ACROSS[0] - CUT_PAD_M, BOX_ACROSS[1] + CUT_PAD_M],
            "y": list(CUT_UP), "z": [BOX_F[0] - CUT_PAD_M, BOX_F[1] + CUT_PAD_M]}
-    # 0.35: Fenryr's podium (steps and sponsor wall, material `podium`, measured in the package: centre PODIUM_C, facing
-    # PODIUM_F, 1.58 m behind to 0.83 m in front, 3.9 m either side, 18.09-23.0 m up) goes where EA's podium now stands
-    # (racescenes --podium-s / --podium-face, build_all.sh); his building wall 1.63 m behind it stays (box from -1.60)
-    Fp, Ap = np.array(PODIUM_F), np.array([-PODIUM_F[2], 0.0, PODIUM_F[0]])
-    Pb = np.eye(4)
-    Pb[0, :3], Pb[1, :3], Pb[2, :3], Pb[3, :3] = Ap, UP, Fp, [PODIUM_C[0], 0.0, PODIUM_C[2]]
-    pod = {"frame": [float(v) for v in Pb.ravel()], "x": [-4.15, 4.25], "y": [18.0, 23.2], "z": [-1.60, 0.90]}
-    boxes = json.loads(Path(garage_boxes).read_text()) + [box, pod]
+    boxes = json.loads(Path(garage_boxes).read_text()) + [box]
     Path(out).write_text(json.dumps(boxes, indent=1) + "\n")
-    print(f"{len(boxes)} cut boxes (the last two: Fenryr's start-light box, his podium)")
+    print(f"{len(boxes)} cut boxes (the last: Chang's static start-light box)")
 
 
 def placements(gd: Path) -> dict:
@@ -291,7 +283,7 @@ def main(pkg, gd, out):
         lay.items.append(Val.str(new.name))
     res[wi] = Resource.like(wn, res[wi], [pkg_bytes_fresh(w)])
     res, rep = bundle(res, [new])
-    rep["podium_dy_m"] = None if B1 else round(podium_onto_deck(res), 3)
+    rep["podium_dy_m"] = None     # Chang: EA's podium stands on EA's cabin (podiumbase); no deck to move it onto
     rep["podium_crowd"] = podium_crowd_face(res)
     o = Erp(e.version)
     o.resources = res

@@ -211,6 +211,9 @@ EDITS: dict[str, list[tuple[str, str, object]]] = {
         # no tree inside the track-space (lint scene.drivable: 89 at 18 m, the track-space reaches 25-30 m past the edge)
         ("DESERT_PALM_SHARE = 0.3", "DESERT_PALM_SHARE = 1.0", 1),
         ("TREE_BAND_M = (18.0, 170.0)", "TREE_BAND_M = (30.0, 170.0)", 1),
+        # B2 (lesson 26): Chang's trees are EA's at Mitja Bonca's tree positions (ea_trees.py, CHANG_EA_TREES=1): none of
+        # dressing's own scattered on open ground (Aragón 0.32)
+        ("TREE_TARGET = 600", "TREE_TARGET = 0 if __import__('os').environ.get('CHANG_EA_TREES') == '1' else 600", 1),
     ],
     "kuwaitpkg.collision": [
         # Chang (lesson 22): the apron is drawn in EA's grass (tg_run CHANG_GRASS_GROUND) and Buriram is lawn past its

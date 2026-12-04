@@ -49,6 +49,9 @@ LAYER = "barriers_static"
 IMPACT, DEBRIS, PITWALL, TYRES = ("core_barr_impact_a_main_01", "core_barr_debris_b_main_01",
                                   "core_barr_pitwall_b_main_02", "core_barr_physical_tyres_a_main_01")
 TYRE_MATS = ("tyrewall", "tyres")
+# Chang (lesson 27): Mitja Bonca's tyre walls are chang.kn5's tireWall* nodes (two materials, "06 - Default" and
+# "21 - Default", each also used for other pieces): picked by node name
+TYRE_KN5, TYRE_NODE = ("chang.kn5",), "tireWall"
 
 
 def proto(layer_file, model, template="RenderModel"):
@@ -175,10 +178,10 @@ def main(pkg, gd, trn, obj, fn, out):
 
     from acformats import kn5
     tyre = []
-    for f in ("aragon.kn5", "gp.kn5"):
+    for f in TYRE_KN5:
         k = kn5.read(str(Path(fn) / f), load_textures=False)
         for n, M in k.world_meshes():
-            if n.verts is not None and k.materials[n.material].name in TYRE_MATS:
+            if n.verts is not None and n.name.startswith(TYRE_NODE):
                 tyre.append((np.c_[n.verts["pos"].astype(float), np.ones(len(n.verts))] @ M)[:, [0, 2]])
     TT = cKDTree(np.vstack(tyre))
     protos = {IMPACT: proto("bahrain_common__bahrain-barriers_static.layer.temp0.bin", IMPACT),

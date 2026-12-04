@@ -36,6 +36,11 @@ SEAT_M, ROW_M, EDGE_M = 0.55, 0.85, 0.3
 HIP_M, OCCUPANCY = 0.92, 0.9
 ZONE_M, ZID0, ZONE_MAX = 12.0, 5000000, 120
 MIN_TREAD_M2 = 2.0
+# Chang (lesson 24): a tier is a narrow step (his stands' treads 0.40-1.36 m deep); a deeper flat face is a walkway, a
+# landing or a roof (Dubai lesson 131: no crowd on roofs).  Stands further than MAX_TRACK_M from the circuit face the
+# drag strip (grandStand_C*, 400 m away): left empty rather than seated facing the wrong way
+MAX_TREAD_DEPTH_M = 1.5
+MAX_TRACK_M = 150.0
 
 
 def seat_triangles(erp: Erp) -> np.ndarray:
@@ -78,9 +83,12 @@ def seats_on(tread: np.ndarray, track: cKDTree, C: np.ndarray):
     _, _, vt = np.linalg.svd(V[:, [0, 2]] - c, full_matrices=False)
     u, v = vt[0], np.array([-vt[0][1], vt[0][0]])
     _, i = track.query(c)
+    dtrack = float(np.linalg.norm(C[i][[0, 2]] - c))
     if np.dot(C[i][[0, 2]] - c, v) < 0:
         v = -v                                                     # v points at the track
     uu, vv = (V[:, [0, 2]] - c) @ u, (V[:, [0, 2]] - c) @ v
+    if vv.max() - vv.min() > MAX_TREAD_DEPTH_M or dtrack > MAX_TRACK_M:
+        return np.zeros((0, 3)), np.zeros(0)
     us = np.arange(uu.min() + EDGE_M, uu.max() - EDGE_M + 1e-6, SEAT_M)
     nrow = max(1, int((vv.max() - vv.min()) // ROW_M))
     vs = vv.min() + (vv.max() - vv.min()) * (np.arange(nrow) + 0.5) / nrow
