@@ -1,0 +1,13 @@
+number,label,entry_s,apex_s,exit_s,direction,trackgen,apexes,confidence,note
+1,T1,413.97,439.97,472.97,right,T1,439.97,high,first right after the main straight (AC section T1)
+2,T2,1010.0,1042.9,1075.0,left,,1042.9,medium,a 6.6 deg kink on the long back straight (AC section T2; not a trackgen corner)
+3,T3,1415.9,1457.9,1568.89,right,T2,1457.9,high,"the hairpin at the end of the back straight, the heaviest stop"
+4,T4,2337.84,2427.84,2445.84,left,T3,2375.84;2427.84,high,
+5,T5,2657.82,2690.82,2745.81,left,T4,2690.82,high,
+6,T6,2777.81,2811.81,2918.8,left,T5,2811.81,high,
+7,T7,2993.8,3020.8,3113.79,right,T6,3020.8;3083.79,high,
+8,T8,3367.77,3401.77,3442.77,right,T7,3401.77,high,
+9,T9,3554.76,3593.76,3709.75,right,T8,3593.76,high,
+10,T10,3730.75,3772.75,3901.74,left,T9,3772.75,high,
+11,T11,3938.73,3975.73,4012.73,right,T10,3975.73,high,
+12,T12,4407.7,4435.7,4462.7,right,T11,4435.7,high,the final hairpin onto the main straight

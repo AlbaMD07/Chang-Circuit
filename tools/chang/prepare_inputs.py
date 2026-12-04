@@ -120,10 +120,15 @@ KEYMAP = {"ROAD": "ASPH", "PITLANE": "PITS"}
 
 
 def physics(root: Path):
-    k = kn5.read(str(root / "physical.kn5"), load_textures=False)
+    # Chang: physics meshes are in physical.kn5 AND chang.kn5 (13 ROAD, 12 CURB, CONCRETEON/OFF, DRAIN, CARPET, WALL:
+    # the strip between the pit lane's fast lane and its working lane, among others).  Both are read.
     out = {}
     import re
-    for node, m in k.world_meshes():
+    nodes = []
+    for f in ("physical.kn5", "chang.kn5"):
+        k = kn5.read(str(root / f), load_textures=False)
+        nodes += [(n, m) for n, m in k.world_meshes() if re.match(r"^\d+[A-Z]+", n.name)]
+    for node, m in nodes:
         mm = re.match(r"^\d*([A-Z]+)", node.name)
         if not mm or node.verts is None:
             continue
@@ -245,7 +250,8 @@ def pit_widths(pit, C, hl, hr, sg, surf):
     edge = np.where(np.isnan(edge), 7.0, edge)
     gap = np.clip(d_c - edge, 0.0, None)
     inner = np.clip(0.4 * gap, 1.2, 3.0)
-    paved = unary_union(shapely.polygons(np.concatenate([surf["ASPH"], surf["PITS"]])[:, :, :2]).tolist()).buffer(0.05)
+    paved = unary_union(shapely.polygons(np.concatenate([surf["ASPH"], surf["PITS"], surf["CONCRETEON"]])[:, :, :2]).tolist()).buffer(0.05)
+    # Chang: a 1.3 m CONCRETEON strip (valid track) parts the fast lane, where the AI line runs, from the working lane
     away = np.full(len(P), 3.0)
     for k in range(len(P)):
         ln = shapely.LineString([P[k], P[k] - n[k] * side * 30])

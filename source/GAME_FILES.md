@@ -11,10 +11,11 @@
 Laid out as `third_party_private/game/2025_asset_groups/...` (batches merged), `third_party_private/db/`,
 `third_party_private/ai` (Aragón's layout, so its build chain reads them unchanged).
 
-## Still needed: a known-good community package
+## The known-good community package: Autopolis (received 4 Dec 2026)
 
-Both sibling chains copy a few shared EA resources (the time-of-day sequence data, `default.ppkb` particles) and the
-package layout from a working community package; neither is in the Bahrain collection:
-- Aragón's chain (Bahrain donor, the one Chang follows: pits on the driver's left, as Aragón): Sviter's
-  **Autopolis 1.1.5** (`autopolis.erp`, sha256 `1cec5907…6e81a`), read by KMT's route3/4/5.
-- Dubai's chain starts from the user's KMT H86 package instead.
+Both sibling chains copy a few shared EA resources and the package layout from a working community package; neither is
+in the Bahrain collection. Aragón's chain (the one Chang follows) names Sviter's Autopolis 1.1.5. The user sent the
+KMT-fixed **Autopolis 1.2.1** (`autopolis.erp`, sha256 `42c6b59fefae0a3d5e661025ea9c1deeaa427521aae1565c938036766c7b7c5e`):
+route4's six shared resources (the four `sequence_data` .tod files, `sequence_test.todconfig`,
+`vfx_package/particles/default.ppkb`) are in it, so it serves (lesson 8). Kept in `third_party_private/` (git-ignored).
+Dubai's chain starts from the user's KMT H86 package instead.

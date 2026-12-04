@@ -1,0 +1,6 @@
+{
+ "_doc": "Chang B1 (track only): marshal posts and straight-mode boards from Bahrain stock (Aragon's config); no stock grandstands or spectator areas in B1: Mitja Bonca's scenery brings the real stands in B2. Spacing 205 m (Aragon's), checked by lint (no post on drivable run-off).",
+ "grandstands": [],
+ "marshal_spacing_m": 205.0,
+ "spectator_areas": []
+}

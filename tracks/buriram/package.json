@@ -1,0 +1,52 @@
+{
+ "_doc": "Chang International Circuit lap inputs (from trackgen gamedata) and names. Swofty adds the real names (tools/chang/make_swofty.py).",
+ "lap": {
+  "finish_line": null,
+  "start_line": null
+ },
+ "corners_file": null,
+ "sectors": null,
+ "grid": {
+  "source": "start_line",
+  "pole_offset_m": 11.9,
+  "slot_spacing_m": 8.0,
+  "lateral_m": 3.0,
+  "pole_side": "auto",
+  "_note": "pole 11.9 m behind the start line = AC's pole (AC_START_0, s 170.3); last slot 2.4 m after the finish line"
+ },
+ "overtake": {
+  "detection": null,
+  "activation": null
+ },
+ "nationality": "thai",
+ "pit_speed_limit_kmh": 80,
+ "names": {
+  "strategy": "stock",
+  "track_row": true,
+  "stock_keys": {
+   "title": "lng_nationality_thai",
+   "circuit": "lng_nationality_thai",
+   "country_name": "lng_nationality_thai",
+   "city_name": "lng_nationality_thai",
+   "city_name_short": "lng_nationality_thai",
+   "gp_long_name": "lng_nationality_thai",
+   "gp_long_name_multiline": "lng_nationality_thai",
+   "gp_long_name_multiline_previous": "lng_nationality_thai",
+   "gp_short_name": "lng_nationality_thai",
+   "acronym_name": ""
+  }
+ },
+ "track_code": "buriram",
+ "track_name": "Chang International",
+ "author_name": "Chang International Circuit F1 mod (private)",
+ "donor_track": "bahrain",
+ "copy_slot": "bahrain",
+ "official_length_m": 4554,
+ "corner_count": 12,
+ "direction": "clockwise",
+ "latitude": 14.9636,
+ "longitude": 103.0847,
+ "allow_night_start": false,
+ "grid_size": 22,
+ "_coords": "Chang International Circuit, Buriram: 14.9636 N, 103.0847 E"
+}

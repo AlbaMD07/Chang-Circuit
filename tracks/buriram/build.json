@@ -1,0 +1,78 @@
+{
+ "code": "buriram",
+ "name": "Chang International Circuit",
+ "short_name": "Buriram",
+ "donor": {
+  "code": "bahrain"
+ },
+ "menu": {
+  "nationality": "thai",
+  "nationality_key": "lng_nationality_thai",
+  "strings": {
+   "title": "Thailand",
+   "country_name": "Thailand",
+   "circuit": "Chang International Circuit",
+   "city_name": "Buriram",
+   "city_name_short": "Buriram",
+   "gp_long_name": "Thailand Grand Prix",
+   "gp_long_name_multiline": "Thailand Grand Prix",
+   "gp_long_name_multiline_previous": "Thailand Grand Prix",
+   "gp_short_name": "Thailand",
+   "acronym_name": "THA"
+  },
+  "stats": {
+   "num_laps": "67",
+   "corners": "12",
+   "circuit_length": "4.554 km",
+   "lap_record": "-",
+   "lap_record_holder": "-"
+  }
+ },
+ "colours": {
+  "_note": "From Mitja Bonca's AC textures (curbs.dds: blue 49,93,145 / white 197,198,198; surfaces.dds: blue run-off paint), made a little more vivid, never duller (standing rule). Blue/white 1 m blocks, as the real circuit.",
+  "kerb_blue": [
+   36,
+   92,
+   172
+  ],
+  "kerb_white": [
+   226,
+   224,
+   222
+  ],
+  "kerb_red": [
+   220,
+   50,
+   50
+  ],
+  "kerb_green": [
+   40,
+   170,
+   90
+  ],
+  "kerb_yellow": [
+   240,
+   200,
+   40
+  ],
+  "kerb_blocks": [
+   "kerb_blue",
+   "kerb_white",
+   "kerb_blue",
+   "kerb_white"
+  ],
+  "edge_band": [
+   28,
+   98,
+   172
+  ],
+  "pit_lane": [
+   190,
+   192,
+   188
+  ]
+ },
+ "objects": {},
+ "ship_code": "buriram",
+ "_doc": "Build-time config: 7 letters, as bahrain, so KMT's tools rename the donor byte for byte; Chang ships under its own code buriram (the user, 4 Dec 2026), so no ship-code move is needed."
+}
