@@ -207,7 +207,16 @@ EDITS: dict[str, list[tuple[str, str, object]]] = {
     ],
     # Chang B1 (track only): dressing's own EA trees stay (Aragón set TREE_TARGET 0 for Fenryr's tree positions), and
     # soundzones reads them from the speedtrees layer: both Aragón edits are left out until the AC scenery build
-    "kuwaitpkg.collision": [        # 0.27: the road's edges are skirted only where KMT's gap probe finds a slot (as kerbs and
+    "kuwaitpkg.dressing": [         # Chang B1 (lesson 20): Buriram is not a desert: EA's palms only, no mesquite; and
+        # no tree inside the track-space (lint scene.drivable: 89 at 18 m, the track-space reaches 25-30 m past the edge)
+        ("DESERT_PALM_SHARE = 0.3", "DESERT_PALM_SHARE = 1.0", 1),
+        ("TREE_BAND_M = (18.0, 170.0)", "TREE_BAND_M = (30.0, 170.0)", 1),
+    ],
+    "kuwaitpkg.collision": [
+        # Chang (lesson 22): the apron is drawn in EA's grass (tg_run CHANG_GRASS_GROUND) and Buriram is lawn past its
+        # run-off: its physics is EA's grass too (KMT's "desert sand" stand-in, loose surface = gravel, is Kuwait's)
+        ('    "COL_Terrain": "HDG+",', '    "COL_Terrain": "GRS+",', 1),
+        # 0.27: the road's edges are skirted only where KMT's gap probe finds a slot (as kerbs and
         # run-off already are): trackgen's road and kerbs share their edge, so 10,652 skirt triangles (every 2 m row, both
         # sides) bought nothing but cells; the probe still skirts any edge with no surface within 3 cm past it
         ('WELD_ALL_EDGES = {"COL_Pit", "COL_Road"}', 'WELD_ALL_EDGES = {"COL_Pit"}', 1),

@@ -1,5 +1,5 @@
 #!/bin/sh
-# MotorLand Aragón: the AI pace chain (KMT's community-track action plan, steps 4-7; Sochi's scripts adapted).
+# Chang (Aragón's chain): the AI pace chain (KMT's community-track action plan, steps 4-7; Sochi's scripts adapted).
 # Run from the repo root:  sh tools/chang/pace/run_pace.sh <package dir>
 #   PACE_WORK=<out dir>       (default work/pace)
 #   PACE_SEED=<earlier PACE_WORK>   reuse its asphalt edges and solved line when its collision is byte-identical
@@ -79,7 +79,7 @@ $P/ar_ers.py "$WK/race/package/buriram.erp" "$WK/race_build.json" > "$WK/ers.log
 
 log "7 pass marks"
 $P/brkcurve.py "$WK/race/package/buriram.erp" "$WK/brkcurve_build.json" > "$WK/brkcurve_build.txt"; tail -1 "$WK/brkcurve_build.txt"
-$P/origin_check.py "aragon=$WK/race/package/buriram.erp" > "$WK/origin_build.txt"; grep -i aragon "$WK/origin_build.txt"
+$P/origin_check.py "chang=$WK/race/package/buriram.erp" > "$WK/origin_build.txt"; grep -i chang "$WK/origin_build.txt"
 $PY "$R/tools/chang/kmt_run.py" kuwaitpkg.lint --pkg "$WK/race/package" --gamedata "$GAMEDATA" \
     --out "$WK/lint_race" --only ai.pace,ai.gates > "$WK/lint_race.log" 2>&1 || true
 grep -E "^\| ai\." "$WK/lint_race/LINT.md"

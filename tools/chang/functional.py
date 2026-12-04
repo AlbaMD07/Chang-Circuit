@@ -202,7 +202,7 @@ def protos():
 def start_frame(gd: Path):
     """(mid of the timing line, forward along the race, across left -> right), in game space."""
     tl = {r["name"]: r for r in csv.DictReader(open(gd / "timing_lines.csv"))}
-    sf = tl["start_finish"]
+    sf = tl.get("start_finish") or tl["finish_line"]    # Chang's trackgen names it finish_line
     L = game([float(sf["lx"]), float(sf["ly"]), float(sf["lz"])])
     R = game([float(sf["rx"]), float(sf["ry"]), float(sf["rz"])])
     mid = (L + R) / 2
@@ -257,6 +257,13 @@ def placements(gd: Path) -> dict:
     return out
 
 
+# Chang B1 (no AC scenery: no gantry, no podium building): CHANG_NO_GANTRY=1 leaves out the start lights (they would
+# hang 5.8 m up from nothing) and the podium's move onto Fenryr's deck (PODIUM_FLOOR_Y is his balcony): lesson 16
+import os as _os
+B1 = _os.environ.get("CHANG_NO_GANTRY", "0") == "1"
+KEYS = ("pitexit", "sign80", "signend") if B1 else ("lights", "pitexit", "sign80", "signend")
+
+
 def main(pkg, gd, out):
     pkg, gd, out = Path(pkg), Path(gd), Path(out)
     if out.exists():
@@ -266,7 +273,8 @@ def main(pkg, gd, out):
     res = list(e.resources)
     pr = protos()
     M = placements(gd)
-    items = [place(pr[k], LAYER, f"{k}_01", M[k]) for k in ("lights", "pitexit", "sign80", "signend")]
+    M = {k: M[k] for k in KEYS}
+    items = [place(pr[k], LAYER, f"{k}_01", M[k]) for k in KEYS]
     p = copy.deepcopy(pr["_pkg"])
     p.root.get("layer").value = LAYER
     get_path(p.root, "instances").items = items
@@ -283,7 +291,7 @@ def main(pkg, gd, out):
         lay.items.append(Val.str(new.name))
     res[wi] = Resource.like(wn, res[wi], [pkg_bytes_fresh(w)])
     res, rep = bundle(res, [new])
-    rep["podium_dy_m"] = round(podium_onto_deck(res), 3)
+    rep["podium_dy_m"] = None if B1 else round(podium_onto_deck(res), 3)
     rep["podium_crowd"] = podium_crowd_face(res)
     o = Erp(e.version)
     o.resources = res

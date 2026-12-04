@@ -62,6 +62,10 @@ mkdir -p "$W/lighting"
 $PY tools/chang/visual/ao_bake.py "$W/terrain/buriram_terrain.erp" "$W/lighting/ao_terrain.npz" "$W/lighting/ao_terrain.png" \
     > "$W/ao.log" 2>&1
 export ARAGON_AO="$W/lighting/ao_terrain.npz"
+# Bahrain's baked light list (Aragon's PLAN.md: "Bahrain's light list"; its one resource is ego_package/baked_light_list,
+# no code in the name): a daylight track (lesson 14)
+cp third_party_private/game/2025_asset_groups/environment_package/tracks/bahrain/bake/bahrain_light_list.bake.erp \
+    "$W/lighting/buriram_light_list.bake.erp"
 $PY tools/chang/daylight_lightmap.py "$GD" "$W/lighting/lights_none.json" buriram "$W/lighting" > /dev/null
 ( cd vendor/kuwait-f1-mod/tools/lighting && $PY world_lightmap.py ddgi --gamedata "$GD" \
     --lights "$W/lighting/lights_none.json" --code buriram --out "$W/lighting" > /dev/null )
@@ -98,8 +102,11 @@ run regate $K kuwaitpkg.regate --base "$H/worlds/package" --out "$H/regate" --ta
 run ts $PY "$R/tools/chang/ts_rebuild.py" "$H/regate/package" "$H/ts"
 run tsreach $K kuwaitpkg.tsreach --base "$H/ts" --out "$H/tsreach" --tag "$TAG" --centerline "$GD/centerline.csv"
 
+# the pit wall's lane-side face (trackgen's COL_PitWall), read by f1garages and racescenes
+run pitwall $PY "$R/tools/chang/pit_wall_csv.py" "$R/work/chang_v1/Chang International_collision.obj" "$GD" "$W/pit_wall_follow.csv"
 run garages $K kuwaitpkg.f1garages --base "$H/tsreach/package" --gamedata "$GD" --gamedata-out "$H/gamedata_garages" \
-    --out "$H/garages" --tag "$TAG" --first-s $GAR_FIRST --pitch $GAR_PITCH --box-lat $GAR_LAT
+    --out "$H/garages" --tag "$TAG" --first-s $GAR_FIRST --pitch $GAR_PITCH --box-lat $GAR_LAT \
+    --pit-wall-csv "$W/pit_wall_follow.csv"
 cmp -s "$H/garages/garage_boxes.json" "$W/garage_boxes.json" || { echo "garage boxes differ from the terrain's"; exit 1; }
 cp "$H/gamedata_garages/pit_boxes.csv" "$GD/pit_boxes.csv"
 
@@ -108,13 +115,17 @@ log "cameras and track info"
 run full $K kuwaitpkg.full --base "$H/garages/package" --out "$H/full" --no-scenery --cameras --trackinfo --event-graph bahrain
 
 PODIUM_S=$($PY -c "import csv; b=[float(r['s_pit']) for r in csv.DictReader(open('$GD/pit_boxes.csv'))]; print(round(min(b) - 64.9, 1))")
-run racescenes $K kuwaitpkg.racescenes --base "$H/full/package" --gamedata "$GD" --collision "$TRN" \
+run racescenes $K kuwaitpkg.racescenes --base "$H/full/package" --gamedata "$GD" --collision "$TRN" --pit-wall-csv "$W/pit_wall_follow.csv" \
     --podium-s "$PODIUM_S" --podium-face 15.15 --out "$H/racescenes" --tag "$TAG"
 run trackside $K kuwaitpkg.trackside --base "$H/racescenes/package" --gamedata "$GD" --collision "$TRN" \
     --terrain-erp "$W/terrain/buriram_terrain.erp" --config "$R/tracks/buriram/trackside.json" \
     --out "$H/trackside" --tag "$TAG"
 prev="$H/trackside/package"
-for d in worlds regate tsreach garages full racescenes; do rm -rf "${H:?}/${d:?}/package"; done
+# spectator cameras mirrored across pit box 2 (Chang's pit set is mirrored from Bahrain's, as Aragon's; lesson 18) and the
+# F1Garage placements turned along the lane's travel (Aragon 0.44)
+run specfix env PYTHONPATH="$PYTHONPATH:$R/vendor/kuwait-f1-mod/tools/camtrack" $PY "$R/tools/chang/specfix.py" "$prev" "$H/specfix/package"
+prev="$H/specfix/package"
+for d in worlds regate tsreach garages full racescenes trackside; do rm -rf "${H:?}/${d:?}/package"; done
 next_stage() { old="$prev"; prev="$1"; case "$old" in "$H"/*/package) [ "$old" != "$prev" ] && rm -rf "${old:?}" ;; esac; return 0; }
 for m in stocklayers camfix introcams pittriggers introflag wallscenes; do
     run $m $K kuwaitpkg.$m --base "$prev" --out "$H/$m" --tag "$TAG"
@@ -132,28 +143,33 @@ grep -E "^\| ai\.|origin|worst" "$H/pace.log" || true
 next_stage "$H/pace/race/package"
 rm -rf "${H:?}/pace/base" "${H:?}/pace/r0" "${H:?}/pace/build" "${H:?}/pace/relined.erp"
 
-run sound $K kuwaitpkg.soundzones --base "$prev" --gamedata "$GD" --out "$H/sound" --tag "$TAG"; next_stage "$H/sound/package"
 run colourfix $K kuwaitpkg.colourfix --base "$prev" --out "$H/colourfix" --tag "$TAG"; next_stage "$H/colourfix/package"
 run minimap $K kuwaitpkg.minimapfix --base "$prev" --out "$H/minimap" --tag "$TAG"; next_stage "$H/minimap/package"
 [ -d "$R/work/data/ui_art" ] || $PY "$R/tools/chang/career/menu_art.py" make "$R/work/data/ui_art" > "$H/menu_art_make.log" 2>&1
 run menu_art $PY "$R/tools/chang/career/menu_art.py" apply "$prev" "$R/work/data/ui_art" "$H/menu_art/package" --tag "$TAG"
 next_stage "$H/menu_art/package"
-PYTHONPATH="$PYTHONPATH:$R/vendor/kuwait-f1-mod/tools/camtrack" run specfix $PY "$R/tools/chang/specfix.py" "$prev" "$H/specfix/package"
-next_stage "$H/specfix/package"
 run markupfix $K markupfix "$prev" "$GD" "$H/markupfix/package"; next_stage "$H/markupfix/package"
 run pitmerge $K pit_merge "$prev" "$GD" "$H/pitmerge/package"; next_stage "$H/pitmerge/package"
 run pitspace $K pit_space "$prev" "$GD" "$H/pitspace/package"; next_stage "$H/pitspace/package"
 run prune $K prune_aragon "$prev" "$H/prune/package"; next_stage "$H/prune/package"
-run functional $K functional "$prev" "$GD" "$H/functional/package"; next_stage "$H/functional/package"
+# no pit building with a balcony in B1: the podium (racescenes: Bahrain's 3.9 m over the lane, 4.4 m over our ground)
+# stands on EA's site cabin against the wall beside it (KMT H27's podiumbase), before functional turns its crowd (lesson 17)
+run podiumbase $K kuwaitpkg.podiumbase --base "$prev" --gamedata "$GD" --collision "$TRN" --out "$H/podiumbase" --tag "$TAG"
+next_stage "$H/podiumbase/package"
+run functional env CHANG_NO_GANTRY=1 $K functional "$prev" "$GD" "$H/functional/package"; next_stage "$H/functional/package"
 run dress $K kuwaitpkg.dressing --base "$prev" --gamedata "$GD" --collision "$TRN" --terrain-erp "$W/terrain/buriram_terrain.erp" \
     --out "$H/dress" --tag "$TAG"; next_stage "$H/dress/package"
+# the trees a car can drive into (lint's own test: inside the track-space, nothing in between) are dropped (lesson 21)
+run trees_ts $K trees_trackspace "$prev" "$GD" "$H/trees_ts/package"; next_stage "$H/trees_ts/package"
 run boards $K kuwaitpkg.brakeboards --base "$prev" --gamedata "$GD" --collision "$TRN" --out "$H/boards" --tag "$TAG" \
     --corners T1:pzero,T2:dhl,T3:louis_vuitton,T11:gulf_air; next_stage "$H/boards/package"
 PYTHONPATH="$PYTHONPATH:$R/../Dubai-Autodrome/tools/dubai" run seat $K seat_fix "$prev" "$GD" "$H/seat/package" speedtrees
 next_stage "$H/seat/package"
+# sound after the trees: soundzones' ambient counts the speedtrees layer that dressing places (lesson 15)
+run sound $K kuwaitpkg.soundzones --base "$prev" --gamedata "$GD" --out "$H/sound" --tag "$TAG"; next_stage "$H/sound/package"
 
 log "manifest: Chang's values (database values judged against EA's, tools/chang/career/chang_values.py)"
-( cd vendor/kuwait-f1-mod/tools/package && $PY "$R/tools/chang/career/chang_values.py" "$R/third_party_private/db/gamedatabases.2025.bin" \
+( cd "$R/vendor/kuwait-f1-mod/tools/package" && $PY "$R/tools/chang/career/chang_values.py" "$R/third_party_private/db/gamedatabases.2025.bin" \
     "$H/values" --pkg "$prev" ) > "$H/values.log" 2>&1 || { tail -20 "$H/values.log"; exit 1; }
 $PY "$R/tools/chang/manifest_chang.py" "$prev" "$GD" > "$H/manifest.log"
 $PY "$R/tools/chang/career/apply_manifest.py" "$prev" "$H/values/manifest_chang.json" \
