@@ -9,13 +9,18 @@ here (`tools/chang/`).
   Work down `../Buddh-F1/docs/LESSONS_CHECKLIST.md` (every sibling lesson as a check) before every build.
 - **When Dubai's and Kuwait's findings differ, Dubai's win if they match EA.** A finding counts only if it agrees
   with EA's stock tracks and files, or rests on evidence.
-- **Licence:** the readme forbids conversion without the author's approval. Record it in `source/SOURCE.md`.
+- **Licence:** the readme forbids conversion without the author's approval; the user chose private use only, as
+  Dubai (4 Dec 2026, `source/SOURCE.md`).
   His files and everything made from them stay out of git (`third_party_private/`) and out of public builds;
   builds are private (`*_PRIVATE.zip`), for the user's own use. Only scripts, measurements and docs are committed.
 - **Deliverables:** the Swofty addon only, with Chang's own names (Chang International Circuit, Thailand Grand Prix,
   Buriram, THA). No EGO zip unless asked.
-- **Ship code:** a free code confirmed against the user's `gamedatabases.2025.bin` (KMT lesson 1). Every value the
-  copy slot brings is set from Chang's own data or kept with a reason.
+- **Ship code: `buriram`, Chang's own code** (the user, 4 Dec 2026: "use its own code", as Delhi). A deliberate
+  exception to KMT lesson 1 (a new code crashed career weekends): the risk is known and accepted. If a career
+  weekend crashes, suspect the code first; the fallback is a free stock code checked on the user's database.
+  Seven letters, as Bahrain, so KMT's builder renames the donor's files in place (Dubai's `dubaigp`). Confirm it is
+  free in the user's `gamedatabases.2025.bin`. Every row is cloned from the copy slot, so every inherited value is
+  set from Chang's own data (weather, crowd colours, date, grid side, pit loss, trivia) or kept with a reason.
 - **Colours: never desaturate.** Keep the track's colours as vivid as the source, or brighter.
 - **Wear the hat of an OCD architect:** every off-track shape neat and deliberate.
 - **Never make a drastic change without confirming it first** (walls, collision, layout, stands, removals). One

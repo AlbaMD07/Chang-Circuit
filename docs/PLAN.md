@@ -6,18 +6,18 @@ Delhi's (`../Buddh-F1`) is the newest application of it and its `LESSONS_CHECKLI
 
 ## 0. Blocked: what the user provides
 
+Decided 4 Dec: private use only, as Dubai; ship code `buriram`.
+
 | item | how | why |
 |---|---|---|
-| Mitja Bonca's approval (or the user's decision) | — | the readme forbids conversion without it (`source/SOURCE.md`) |
 | Bahrain's track files, `gamedatabases.2025.bin`, EA's AI library | double-click `..\Dubai-Autodrome\tools\collect\COLLECT_FOR_DUBAI.bat` on the PC with F1 25 (same contents for Chang), upload the zip to Google Drive with "anyone with the link", send the link. An earlier `Dubai_game_files.zip` link works if the game hasn't been updated since | the clone base, every "same as stock" measurement, the AI car model and pace references, the code check |
-| The ship code | see §1 | — |
 
 ## 1. Decisions (with recommendations)
 
 | decision | recommendation | why |
 |---|---|---|
 | Layout | `circuit_gp` (4,561 m measured; real 4,554 m) | the only layout in the source |
-| Code | a free stock code checked on the user's database (Swofty `track.add` otherwise, as Delhi) | KMT lesson 1; taken: `miami24` Dubai, `paul_ricard` Aragón, `imola24` Kuwait, `melbourne24` Mugello, `imola_prototype` Istanbul, `suzuka24` Autopolis, `delhi` Delhi |
+| Code | **decided: `buriram`** (the user, 4 Dec: its own code, as Delhi); confirm free in the database | risk of KMT lesson 1 accepted; stock codes taken: `miami24` Dubai, `paul_ricard` Aragón, `imola24` Kuwait, `melbourne24` Mugello, `imola_prototype` Istanbul, `suzuka24` Autopolis, `delhi` Delhi |
 | Donor | Bahrain | flat, clockwise, pits on the driver's right of the main straight like Chang; every KMT tool is built on it |
 | Road | KMT's trackgen from the AC edges and heights | as Dubai |
 | Flag | Thailand: five horizontal stripes red, white, blue (double height), white, red | flags the right way round |

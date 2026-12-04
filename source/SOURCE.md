@@ -16,7 +16,8 @@ OTHER PURPOSES AND GAMES PRIOR MY APPROVAL"* and *"DO NOT UPLOAD TO ANY WEBSITE"
 - The files, and everything made from them, stay out of git (`third_party_private/`, git-ignored).
 - Only measurements, scripts and docs are committed (as Dubai, Delhi, Aragón).
 - Builds containing his art are private (`*_PRIVATE.zip`), for the user's own use, never published.
-- Record Mitja Bonca's approval here when the user has it.
+- **The user's decision (4 Dec 2026): private use only, as Dubai.** No approval from Mitja Bonca is recorded;
+  nothing made from his files is ever shared or published. Record his approval here if the user gets it.
 
 ## What is in it (`data/kn5survey.json`)
 
