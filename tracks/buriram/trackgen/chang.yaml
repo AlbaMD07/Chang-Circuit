@@ -1,0 +1,43 @@
+# Chang International Circuit (GP) for trackgen.  Inputs from tools/chang/prepare_inputs.py (Mitja Bonca's AC
+# layout, private: work/inputs_v1, not committed).  Paths are relative to the inputs folder.  Settings that are
+# not about Chang's geometry follow Aragón's (tracks/paul_ricard/trackgen/aragon.yaml, measured there).
+track_name: "Chang International"
+centerline:
+  method: gaussian
+  smoothing_sigma_m: 1.5        # AC's road is a clean model: light smoothing only
+  z_smoothing_m: 10.0           # Aragón 0.27: halves the profile's curvature p99, crests move < 5 cm
+  sample_step_m: 2.0
+start_finish:
+  xy: [-544.026, -165.064]      # AC_TIME_0 gate centre: the finish (timing) line
+  start_line:
+    s_m: 182.3                  # Chang's start line is ahead of the finish line: the AC grid's pole (AC_START_0) is at
+                                #   s 170.3, its last slot 175 m before the finish line.  Behind the finish line the
+                                #   22-car grid ran into the T11 hairpin (trackgen preview, 4 Dec; docs/LESSONS_CHANG.md 4)
+road:
+  width_profile: width_asph.csv # asphalt edge from the AC physics ROAD mesh (median 11.8 m)
+  width_smoothing_m: 8.0        # Aragón 0.40: straight white lines, tapers <= 6.6 cm/m
+  width_median_m: 121.0
+  half_width_max_m: 12.0
+  crossfall_pct: 0.0            # EA's road: no crown (Aragón §27)
+  lateral_segments: 8
+pit:
+  enabled: true
+  mode: file
+  side: left                    # the pit lane is on the driver's left of the main straight (AC files)
+  centerline: pit_lane.csv      # the AC pit-lane AI line (entry before T12, exit after T1)
+  boxes: 11
+markings:
+  grid_slots: 22
+  grid_spacing_m: 8.0
+  grid_reference: start_line    # pole 12 m behind the start line (trackgen's default offset)
+timing:
+  sector_s_m:
+    - {xy: [552.659, 33.153]}     # AC_TIME_1 gate centre
+    - {xy: [-220.035, -130.396]}  # AC_TIME_2 gate centre
+collision:
+  station_stride: 2             # Aragón 0.27 (EA's grids 2.3-2.8 m)
+  fold_tol_m: 0.002
+  sag_tol_m: 0.0005
+  fold_stride: 1
+  fold_lateral: false
+  lateral_strips: 4
