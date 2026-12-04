@@ -158,7 +158,7 @@ def main(argv) -> int:
     track("direction", "lng_direction_cw", "clockwise (kuwaitpkg schema direction_values)")
     track("latitude", f"{PKG['latitude']:.5f}", "Chang International Circuit, Buriram")
     track("longitude", f"{PKG['longitude']:.5f}", "Chang International Circuit, Buriram")
-    track("nationality", PKG["nationality"], "entrants.nationality row 'thai'")
+    track("nationality", PKG["nationality"], "entrants.nationality row 'thailand' (nationality_83, lng_nationality_thai: the user's database)")
     track("allow_night_start", "False", "no floodlights for F1 (Bahrain True)")
     import csv as _csv
     _lat = float(next(_csv.DictReader(open(GD / "grid_slots.csv")))["lateral_m"])

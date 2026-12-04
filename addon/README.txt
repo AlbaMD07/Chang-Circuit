@@ -17,6 +17,9 @@ Install
 Known issues
 - B1 is the track and its race logic only: EA's Bahrain garages, pit building, marshal posts, boards and trees; the
   real Chang grandstands, buildings and walls come from the AC scenery in B2.
+- No start lights in B1: there is no gantry to hang them from yet. The start still runs (the game's own count);
+  the lights come with the gantry in B2.
+- No grandstands or crowd in B1.
 - The braking cue (red) is set by the lap sim; drive braking at the start of red and send a recording to confirm or
   correct each corner.
 

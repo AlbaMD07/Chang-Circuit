@@ -8,3 +8,6 @@ data/traced/*_grid.json
 vendor/
 work/
 .venv/
+builds/**/*.swoftyaddon
+builds/**/*.part*
+builds/**/*.erp

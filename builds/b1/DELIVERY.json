@@ -1,0 +1,14 @@
+{
+ "file": "Chang International Circuit - 1.0.0_PRIVATE.swoftyaddon",
+ "bytes": 324111172,
+ "sha256": "7286ff5736742633ede424e21da2578b54aea5723dd29f8d187c19f2d6606533",
+ "parts": [],
+ "windows": [
+  "certutil -hashfile \"Chang International Circuit - 1.0.0_PRIVATE.swoftyaddon\" SHA256"
+ ],
+ "split": "no: 309 MiB, under the 400 MiB limit; delivered whole",
+ "base_track_erp": {
+  "file": "buriram.erp",
+  "sha256": "3b234e4af8df2909684a7c21cebb6299fb3a33387f073cf809c736955bd406e8"
+ }
+}
