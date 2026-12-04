@@ -36,10 +36,13 @@ SEAT_M, ROW_M, EDGE_M = 0.55, 0.85, 0.3
 HIP_M, OCCUPANCY = 0.92, 0.9
 ZONE_M, ZID0, ZONE_MAX = 12.0, 5000000, 120
 MIN_TREAD_M2 = 2.0
-# Chang (lesson 24): a tier is a narrow step (his stands' treads 0.40-1.36 m deep); a deeper flat face is a walkway, a
+# Chang (lesson 24): a tier is a narrow step (his stands' treads 0.45-1.49 m deep); a deeper flat face is a walkway, a
 # landing or a roof (Dubai lesson 131: no crowd on roofs).  Stands further than MAX_TRACK_M from the circuit face the
 # drag strip (grandStand_C*, 400 m away): left empty rather than seated facing the wrong way
 MAX_TREAD_DEPTH_M = 1.5
+# the main stand's roof slats (26-29 m, under the roof at 30-32 m) are 0.36-0.40 m deep; its tiers 0.45 m and more (lesson 30)
+MIN_TREAD_DEPTH_M, MIN_TREAD_LEN_M = 0.43, 1.0
+STEP_NEAR_M, STEP_DH_M = 1.2, (0.15, 1.2)
 MAX_TRACK_M = 150.0
 
 
@@ -73,6 +76,38 @@ def treads(T: np.ndarray) -> list[np.ndarray]:
     return [T[tl == k] for k in np.unique(tl)]
 
 
+def tiers(trs: list[np.ndarray]) -> list[np.ndarray]:
+    """Chang (lesson 30): only treads in a flight of steps: another tread within STEP_NEAR_M (plan view) that stands
+    STEP_DH_M higher or lower.  A lone flat face (a roof edge, a landing) is not a tier."""
+    def shaped(t):                    # tier-shaped: its narrow side MIN..MAX_TREAD_DEPTH_M, at least MIN_TREAD_LEN_M long
+        q = t.reshape(-1, 3)[:, [0, 2]]
+        q = q - q.mean(0)
+        a = np.linalg.svd(q, full_matrices=False)[2]
+        return MIN_TREAD_DEPTH_M <= np.ptp(q @ a[1]) <= MAX_TREAD_DEPTH_M and np.ptp(q @ a[0]) >= MIN_TREAD_LEN_M
+
+    trs = [t for t in trs if shaped(t)]   # a neighbour must be a tier too (a roof slab beside a back rail is not)
+    pts, own = [], []
+    for k, t in enumerate(trs):
+        V = t.reshape(-1, 3)
+        pts.append(V); own.append(np.full(len(V), k))
+    P, own = np.concatenate(pts), np.concatenate(own)
+    kd = cKDTree(P[:, [0, 2]])
+    keep = []
+    for k, t in enumerate(trs):
+        V = t.reshape(-1, 3)
+        ok = False
+        for v, nb in zip(V, kd.query_ball_point(V[:, [0, 2]], STEP_NEAR_M)):
+            nb = np.asarray(nb)
+            nb = nb[own[nb] != k]
+            dh = np.abs(P[nb, 1] - v[1])
+            if ((dh >= STEP_DH_M[0]) & (dh <= STEP_DH_M[1])).any():
+                ok = True
+                break
+        if ok:
+            keep.append(t)
+    return keep
+
+
 def seats_on(tread: np.ndarray, track: cKDTree, C: np.ndarray):
     """Lattice points inside one tread (game x, y, z) and the yaw facing the track across it."""
     area = 0.5 * np.abs(np.cross(tread[:, 1] - tread[:, 0], tread[:, 2] - tread[:, 0])[:, 1]).sum()
@@ -80,16 +115,23 @@ def seats_on(tread: np.ndarray, track: cKDTree, C: np.ndarray):
         return np.zeros((0, 3)), np.zeros(0)
     V = tread.reshape(-1, 3)
     c = V[:, [0, 2]].mean(0)
-    _, _, vt = np.linalg.svd(V[:, [0, 2]] - c, full_matrices=False)
-    u, v = vt[0], np.array([-vt[0][1], vt[0][0]])
+    # Chang (lesson 30): each tread's frame comes from the track, not from its own shape (his main stand's tiers are
+    # split by aisles into near-square blocks, whose long axis says nothing): v points at the nearest point of the
+    # track, u runs along it.  A tier is MIN..MAX_TREAD_DEPTH_M deep along v and at least MIN_TREAD_LEN_M long along u:
+    # a roof rib runs towards the track (short along it) and a rail top is thinner than any tier; depth is the tread's own
+    # narrow side (his stands by the straight stand at an angle to it)
     _, i = track.query(c)
     dtrack = float(np.linalg.norm(C[i][[0, 2]] - c))
-    if np.dot(C[i][[0, 2]] - c, v) < 0:
-        v = -v                                                     # v points at the track
+    v = (C[i][[0, 2]] - c) / max(dtrack, 1e-9)                       # v points at the track
+    u = np.array([-v[1], v[0]])
     uu, vv = (V[:, [0, 2]] - c) @ u, (V[:, [0, 2]] - c) @ v
-    if vv.max() - vv.min() > MAX_TREAD_DEPTH_M or dtrack > MAX_TRACK_M:
+    q = V[:, [0, 2]] - c
+    depth = float(np.ptp(q @ np.linalg.svd(q, full_matrices=False)[2][1]))      # the tread's own narrow side
+    if not (MIN_TREAD_DEPTH_M <= depth <= MAX_TREAD_DEPTH_M) or uu.max() - uu.min() < MIN_TREAD_LEN_M or dtrack > MAX_TRACK_M:
         return np.zeros((0, 3)), np.zeros(0)
-    us = np.arange(uu.min() + EDGE_M, uu.max() - EDGE_M + 1e-6, SEAT_M)
+    # columns on one grid along the track (c @ u + k * SEAT_M), so the seats line up from tier to tier (the OCD rule)
+    u0 = float(c @ u)
+    us = np.arange(np.ceil((u0 + uu.min() + EDGE_M) / SEAT_M) * SEAT_M, u0 + uu.max() - EDGE_M + 1e-6, SEAT_M) - u0
     nrow = max(1, int((vv.max() - vv.min()) // ROW_M))
     vs = vv.min() + (vv.max() - vv.min()) * (np.arange(nrow) + 0.5) / nrow
     G = np.array([c + a * u + b * v for a in us for b in vs]) if len(us) else np.zeros((0, 2))
@@ -114,7 +156,7 @@ def main(pkg, gd, out):
     e = Erp.read(pkg / f"{CODE}.erp")
     T = seat_triangles(e)
     pts, yaws, ntr = [], [], 0
-    for tr in treads(T):
+    for tr in tiers(treads(T)):
         p, y = seats_on(tr, track, C)
         if len(p):
             pts.append(p); yaws.append(y); ntr += 1
@@ -133,6 +175,11 @@ def main(pkg, gd, out):
     li = next(i for i, r in enumerate(res) if r.name.endswith(f"{CODE}-grandstand-crowd.layer"))
     lp = Pkg.parse(res[li].fragments[0].data())
     arr = get_path(lp.root, "instances")
+    # rerun on a package it already seated (lesson 30): its own zones (ids from ZID0 up) go first, nothing else is touched
+    crowd.zones = [z for z in crowd.zones if get_path(z, "id").as_int() < ZID0]
+    zid_of = lambda it: get_path(it, "overrides.CrowdZone.id")
+    replaced = sum(1 for it in arr.items if zid_of(it) is not None and zid_of(it).as_int() >= ZID0)
+    arr.items = [it for it in arr.items if zid_of(it) is None or zid_of(it).as_int() < ZID0]
     zj, zit = next((j, it) for j, it in TS.Protos().items_where("grandstand-crowd",
                                                                    lambda j: j["template"].endswith("CrowdZone")))
     cell = np.floor(xz / ZONE_M).astype(int)
@@ -169,7 +216,7 @@ def main(pkg, gd, out):
     ids = [get_path(z, "id").as_int() for z in crowd.zones]
     assert len(ids) == len(set(ids)), "duplicate crowd zone ids"
     assert max(len(m) for m in groups) <= ZONE_MAX
-    rep = {"seat_triangles": int(len(T)), "treads": ntr, "people": int(len(P)), "zones": len(groups),
+    rep = {"replaced_zones": replaced, "seat_triangles": int(len(T)), "treads": ntr, "people": int(len(P)), "zones": len(groups),
            "max_members": int(max(len(m) for m in groups)), "zone_ids": [zid - len(groups), zid - 1],
            "all_people": int(sum(len(get_path(z, "members").items) for z in crowd.zones)), "stock": st}
     (out.parent / "crowd_seats.json").write_text(json.dumps(rep, indent=1))

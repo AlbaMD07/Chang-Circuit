@@ -15,15 +15,19 @@ Install
    career weekends on another track (Kuwait). Grand Prix and Time Trial are not affected by that.
 
 Known issues
-- B1 is the track and its race logic only: EA's Bahrain garages, pit building, marshal posts, boards and trees; the
-  real Chang grandstands, buildings and walls come from the AC scenery in B2.
-- No start lights in B1: there is no gantry to hang them from yet. The start still runs (the game's own count);
-  the lights come with the gantry in B2.
-- No grandstands or crowd in B1.
+- The walls are Chang's real barrier lines, closer to the track than 1.0.0's (a median 8 m closer where his stand first).
+  Run-off you used to escape over may now end at a barrier.
 - The braking cue (red) is set by the lap sim; drive braking at the start of red and send a recording to confirm or
   correct each corner.
+- Chang's own podium (across the straight) is not used: EA's podium, with its ceremony, stands at the north end of the
+  pit building.
 
 Changelog
+- 1.1.0 (B2): Chang's own scenery: the main grandstand over the pit building, the stands by the straight, the start
+  gantry, the paddock and drag-strip buildings, poles, cameras and adverts (Mitja Bonca's models). Chang's walls in the
+  collision with EA's barriers drawn on every wall (1.0.0's walls were not drawn: invisible walls). EA's crowd in the
+  stand tiers, EA's working start lights hung from Chang's gantry, EA's trees where Chang's trees stand (palms and
+  broadleaf), EA's podium clear of the pit building.
 - 1.0.0 (B1): the track at EA's standard: Chang's road, kerbs and pit lane (pits on the driver's left), the grid from
   Chang's own start line, EA's AI car model with its own line laid out from the timing line, ERS race cap 1.42 MJ/km,
   Chang's names, Thai flag and drawn menu pictures.
