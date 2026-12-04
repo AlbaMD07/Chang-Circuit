@@ -167,8 +167,9 @@ run pitspace $K pit_space "$prev" "$GD" "$H/pitspace/package"; next_stage "$H/pi
 tail -1 "$H/pitlimit.log" | cut -c1-300; next_stage "$H/pitlimit/package"
 run prune $K prune_aragon "$prev" "$H/prune/package"; next_stage "$H/prune/package"
 # no pit building with a balcony in B1: the podium (racescenes: Bahrain's 3.9 m over the lane, 4.4 m over our ground)
-# stands on EA's site cabin against the wall beside it (KMT H27's podiumbase), before functional turns its crowd (lesson 17)
-run podiumbase $K kuwaitpkg.podiumbase --base "$prev" --gamedata "$GD" --collision "$TRN" --out "$H/podiumbase" --tag "$TAG"
+# stands on EA's site cabin against the wall beside it (KMT H27's podiumbase), before functional turns its crowd (lesson 17);
+# B2: no wall in the open spot north of his building, the cabin's back at racescenes' 20 m (lesson 33)
+run podiumbase env CHANG_PODIUM_FACE_M=20.0 $K kuwaitpkg.podiumbase --base "$prev" --gamedata "$GD" --collision "$TRN" --out "$H/podiumbase" --tag "$TAG"
 next_stage "$H/podiumbase/package"
 run functional $K functional "$prev" "$GD" "$H/functional/package"; next_stage "$H/functional/package"
 # EA's barriers on every collision wall: impact, debris fence, tyre stacks where his tyre walls are, pit wall (lesson 28)
@@ -217,11 +218,15 @@ $K pkg_audit "$prev" --bahrain "$B/bahrain_common.erp" --b2 "$R/vendor/kuwait-f1
     > "$H/gate_pitloss.log" 2>&1
 $PY -c "import re,sys; m=re.search(r'loss ([0-9.]+) s', open('$H/gate_pitloss.log').read()); sys.exit(0 if m and 12.4 <= float(m.group(1)) <= 28.4 else 1)" \
     || G_FAIL="$G_FAIL pitloss"
+# lesson 33 (Dubai 118, 123): every garage -> box -> lane path and the AI pit route clear of collision walls (KMT pit_system)
+PYTHONPATH="$PYTHONPATH:$R/../kuwait-f1-mod/tools/audit/community/audit" $K pit_system "$prev/buriram.erp" "$H/pit_system.json" \
+    > "$H/gate_pit_system.log" 2>&1
+$PY -c "import json,sys; d=json.load(open('$H/pit_system.json')); print('pit_system:', d['paths_checked'], 'paths,', len(d['paths_blocked']), 'blocked'); sys.exit(0 if d['paths_checked'] >= 25 and not d['paths_blocked'] else 1)" > "$H/gate_pitpaths.log" 2>&1 || G_FAIL="$G_FAIL pit_paths"
 $K origin_test "chang=$prev/buriram.erp" > "$H/gate_origin.log" 2>&1
 $PY -c "import re,sys; m=re.search(r'a line\+route: median +([-+0-9]+)', open('$H/gate_origin.log').read()); sys.exit(0 if m and abs(int(m.group(1))) <= 10 else 1)" \
     || G_FAIL="$G_FAIL origin"
 cat "$H/gate_barriers.log" "$H/gate_pace.log" "$H/gate_fom.log"; tail -1 "$H/gate_pkg.log"; tail -1 "$H/gate_origin.log"
-cut -c1-120 "$H/gate_brakelines.log" | tail -1; tail -1 "$H/gate_pitloss.log"
+cut -c1-120 "$H/gate_brakelines.log" | tail -1; tail -1 "$H/gate_pitloss.log"; cat "$H/gate_pitpaths.log"
 echo "$prev" > "$H/final_package.txt"
 if [ -n "$G_FAIL" ]; then log "GATES FAILED:$G_FAIL (no zip)"; exit 1; fi
 log "gates PASS"

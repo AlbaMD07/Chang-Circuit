@@ -15,6 +15,8 @@ Install
    career weekends on another track (Kuwait). Grand Prix and Time Trial are not affected by that.
 
 Known issues
+- The pit speed limit starts later and ends earlier than in 1.0.0: it starts at EA's 80 sign after the pit entry bend
+  (no line is painted on the road there) and ends at EA's end-of-limit sign.
 - The walls are Chang's real barrier lines, closer to the track than 1.0.0's (a median 8 m closer where his stand first).
   Run-off you used to escape over may now end at a barrier.
 - The braking cue (red) is set by the lap sim; drive braking at the start of red and send a recording to confirm or
@@ -27,7 +29,12 @@ Changelog
   gantry, the paddock and drag-strip buildings, poles, cameras and adverts (Mitja Bonca's models). Chang's walls in the
   collision with EA's barriers drawn on every wall (1.0.0's walls were not drawn: invisible walls). EA's crowd in the
   stand tiers, EA's working start lights hung from Chang's gantry, EA's trees where Chang's trees stand (palms and
-  broadleaf), EA's podium clear of the pit building.
+  broadleaf), EA's podium clear of the pit building. Every garage's way in and out is checked clear of walls
+  and barriers (25 paths).
+  From your 1.0.0 drive: the AI no longer goes into T5 too fast and off (a brake line sat in T5's braking zone, where
+  EA never puts one; T8 had the same and is fixed too), and the pit stop costs about 15 s instead of 31 s (the 80 km/h
+  limit covered 1,073 m of Chang's long pit lane; now from 207 m before the first box to 98 m after the last, as EA's
+  Bahrain).
 - 1.0.0 (B1): the track at EA's standard: Chang's road, kerbs and pit lane (pits on the driver's left), the grid from
   Chang's own start line, EA's AI car model with its own line laid out from the timing line, ERS race cap 1.42 MJ/km,
   Chang's names, Thai flag and drawn menu pictures.

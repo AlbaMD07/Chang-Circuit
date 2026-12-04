@@ -54,11 +54,15 @@ $K pkg_audit "$P" --bahrain "$B/bahrain_common.erp" --b2 "$R/vendor/kuwait-f1-mo
 ( cd "$PK" && PACE_WORK="$H/pace" $PY "$R/tools/chang/pace/pitloss.py" "$P/buriram.erp" ) > "$G/gate_pitloss.log" 2>&1
 $PY -c "import re,sys; m=re.search(r'loss ([0-9.]+) s', open('$G/gate_pitloss.log').read()); sys.exit(0 if m and 12.4 <= float(m.group(1)) <= 28.4 else 1)" \
     || G_FAIL="$G_FAIL pitloss"
+# lesson 33 (Dubai 118, 123): every garage -> box -> lane path and the AI pit route clear of collision walls (KMT pit_system)
+PYTHONPATH="$PYTHONPATH:$R/../kuwait-f1-mod/tools/audit/community/audit" $K pit_system "$P/buriram.erp" "$G/pit_system.json" \
+    > "$G/gate_pit_system.log" 2>&1
+$PY -c "import json,sys; d=json.load(open('$G/pit_system.json')); print('pit_system:', d['paths_checked'], 'paths,', len(d['paths_blocked']), 'blocked'); sys.exit(0 if d['paths_checked'] >= 25 and not d['paths_blocked'] else 1)" > "$G/gate_pitpaths.log" 2>&1 || G_FAIL="$G_FAIL pit_paths"
 $K origin_test "chang=$P/buriram.erp" > "$G/gate_origin.log" 2>&1
 $PY -c "import re,sys; m=re.search(r'a line\+route: median +([-+0-9]+)', open('$G/gate_origin.log').read()); sys.exit(0 if m and abs(int(m.group(1))) <= 10 else 1)" \
     || G_FAIL="$G_FAIL origin"
 cat "$G/gate_barriers.log" "$G/gate_pace.log" "$G/gate_fom.log"; tail -1 "$G/gate_pkg.log"; tail -1 "$G/gate_origin.log"
-cut -c1-120 "$G/gate_brakelines.log" | tail -1; tail -1 "$G/gate_pitloss.log"
+cut -c1-120 "$G/gate_brakelines.log" | tail -1; tail -1 "$G/gate_pitloss.log"; cat "$G/gate_pitpaths.log"
 if [ -n "$G_FAIL" ]; then log "GATES FAILED:$G_FAIL (no zip)"; exit 1; fi
 echo "$P" > "$H/final_package.txt"
 log "gates PASS; done: $P"

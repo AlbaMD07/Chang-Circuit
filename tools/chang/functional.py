@@ -227,7 +227,21 @@ def cutbox(gd, garage_boxes, out):
     print(f"{len(boxes)} cut boxes (the last: Chang's static start-light box)")
 
 
-def placements(gd: Path) -> dict:
+def limiter_xz(res) -> tuple:
+    """Where the package's pit_lim_on zone starts and ends (x, z): the limit the game enforces (lesson 32: it is no longer
+    trackgen's, which ran the whole full-width lane)."""
+    from egoformats import bxml
+    from kuwaitpkg.aigen import ts_knots
+    tm = bxml.parse(next(r for r in res if r.name.endswith("_common.trackmarkup")).fragments[0].data())
+    m = next(m for m in tm.root.find("MarkupList").elements() if m.get("Name") == "pit_limiter_on")
+    k = np.array(ts_knots(bxml.parse(next(r for r in res if r.name.endswith("_ai_track.trackspacespline"))
+                                      .fragments[0].data()))["pit_1"])[:, [0, 2]]
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(k, axis=0), axis=1))]
+    at = lambda f: np.array([np.interp(f * s[-1], s, k[:, 0]), np.interp(f * s[-1], s, k[:, 1])])   # noqa: E731
+    return at(float(m.get("Start"))), at(float(m.get("End")))
+
+
+def placements(gd: Path, lim=None) -> dict:
     mid, fwd, across, cl = start_frame(gd)
     out = {"lights": mat(basis_z(-fwd), mid + fwd * LIGHTS_F + across * LIGHTS_ACROSS + UP * LIGHTS_UP_M)}
     td = json.loads((gd / "track_data.json").read_text())["pit"]
@@ -235,7 +249,10 @@ def placements(gd: Path) -> dict:
     S = np.array([float(r["s_pit_m"]) for r in lane])
     P = np.array([game([float(r["x"]), float(r["y"]), float(r["z"])]) for r in lane])
     W = np.array([float(r["width_m"]) for r in lane])
-    for key, s in (("sign80", td["speed_limit_start_pit_s_m"]), ("signend", td["speed_limit_end_pit_s_m"])):
+    s80, send = td["speed_limit_start_pit_s_m"], td["speed_limit_end_pit_s_m"]
+    if lim is not None:                                   # the signs where the package's limit is (lesson 32)
+        s80, send = (float(S[np.linalg.norm(P[:, [0, 2]] - q, axis=1).argmin()]) for q in lim)
+    for key, s in (("sign80", s80), ("signend", send), ("_exit", td["speed_limit_end_pit_s_m"])):
         i = int(np.clip(np.abs(S - s).argmin(), 1, len(S) - 2))
         d = P[i + 1] - P[i - 1]; d[1] = 0; d /= np.linalg.norm(d)
         side = np.cross(d, UP)
@@ -243,9 +260,10 @@ def placements(gd: Path) -> dict:
         if np.dot(side, cl[j] - P[i]) > 0:
             side = -side                                   # away from the track
         pos = P[i] + side * (W[i] / 2 + SIGN_OUT_M)
-        out[key] = mat(basis_z(-d, 0.5), pos)
-        if key == "signend":
-            out["pitexit"] = mat(basis_z(-d), pos + d * 3.0)
+        if key == "_exit":                                # the pit-exit light: at the lane's exit (trackgen's end of the
+            out["pitexit"] = mat(basis_z(-d), pos + d * 3.0)  # full-width lane, by the merge), wherever the limit ends
+        else:
+            out[key] = mat(basis_z(-d, 0.5), pos)
     return out
 
 
@@ -264,7 +282,7 @@ def main(pkg, gd, out):
     e = Erp.read(pkg / f"{CODE}.erp")
     res = list(e.resources)
     pr = protos()
-    M = placements(gd)
+    M = placements(gd, limiter_xz(res))
     M = {k: M[k] for k in KEYS}
     items = [place(pr[k], LAYER, f"{k}_01", M[k]) for k in KEYS]
     p = copy.deepcopy(pr["_pkg"])

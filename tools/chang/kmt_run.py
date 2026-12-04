@@ -215,6 +215,14 @@ EDITS: dict[str, list[tuple[str, str, object]]] = {
         # dressing's own scattered on open ground (Aragón 0.32)
         ("TREE_TARGET = 600", "TREE_TARGET = 0 if __import__('os').environ.get('CHANG_EA_TREES') == '1' else 600", 1),
     ],
+    "kuwaitpkg.podiumbase": [
+        # Chang B2 (lesson 33): EA's podium stands north of his pit building, in the open (lesson 29), at racescenes'
+        # --podium-face; podiumbase looked for a collision wall beside it (B1: trackgen's, 23.7 m) and found none.  With
+        # CHANG_PODIUM_FACE_M the cabin's back stands at that distance from the lane, as racescenes put the podium
+        ("    for d in np.arange(2.0, reach, 0.1):",
+         "    import os\n    if os.environ.get('CHANG_PODIUM_FACE_M'):\n        return float(os.environ['CHANG_PODIUM_FACE_M'])\n"
+         "    for d in np.arange(2.0, reach, 0.1):", 1),
+    ],
     "kuwaitpkg.collision": [
         # Chang (lesson 22): the apron is drawn in EA's grass (tg_run CHANG_GRASS_GROUND) and Buriram is lawn past its
         # run-off: its physics is EA's grass too (KMT's "desert sand" stand-in, loose surface = gravel, is Kuwait's)

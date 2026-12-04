@@ -8,10 +8,16 @@ mouth, 2.7 m behind the box (his building is cut from what is drawn there, SC_CU
 The game drives the car box (0, 0) -> drive-in point (0, -3.3) -> its spot (+-3.8, -7.3), all in the box's frame, so
 the car met the wall at z -2.7.
 
-Here every wall face (COL_Wall, COL_PitWall) that crosses a garage's doorway (its box frame: |x| < DOOR_HALF_M, z from
-DOOR_Z_M[0] to [1]) is clipped against the doorway's sides: the parts with |x| >= DOOR_HALF_M stay (his front beside
-the garage), the part in the doorway goes.  The kept parts are appended as new faces (same object and material);
-vertices stay, so every other face keeps its indices.
+Here every wall face (COL_Wall, COL_PitWall) that crosses a garage's footprint (its box frame: x and z within the
+box's own extents from garage_boxes.json, the box EA's garage stands in and his drawn building is cut from) is clipped
+against the footprint: the parts outside it stay (his front between and beyond the garages, his back walls), the part
+inside goes.  The kept parts are appended as new faces (same object and material); vertices stay, so every other face
+keeps its indices.
+
+Chang B2 (lesson 33): Aragón's 5 m doorway (DOOR_HALF_M, DOOR_Z_M: kept as the fallback for a box without extents)
+was too narrow for EA's garage, which parks two cars side by side (spots at x +-3.8): KMT's pit_system found all 22
+garages' working paths blocked by his front at z -3.5, x 2.6-7 m, and eabarriers had stood 37 concrete blocks on it in
+front of the garages.  A wall inside the footprint is invisible (his building is cut from what is drawn there).
 """
 import json
 import sys
@@ -22,6 +28,12 @@ import numpy as np
 DOOR_HALF_M = 2.5                   # 5 m doorway for a 2 m car (the drive-in point is within 0.35 m of the centre line)
 DOOR_Z_M = (-4.5, -1.0)             # his front stands at z -2.5 .. -3.0 in every box's frame
 WALL_OBJECTS = {"COL_Wall", "COL_PitWall"}
+TOL_M = 0.01                        # a face must reach 1 cm into a footprint: the pieces clipped on its edge do not
+
+
+def area(poly):
+    p = np.asarray(poly, float)
+    return 0.5 * float(np.linalg.norm(sum(np.cross(p[i] - p[0], p[i + 1] - p[0]) for i in range(1, len(p) - 1))))
 
 
 def clip(poly, ax, o, sign, at):
@@ -42,7 +54,10 @@ def main(argv):
     doors = []
     for b in boxes:
         F = np.array(b["frame"], float).reshape(4, 4)
-        doors.append((F[3, [0, 2]], F[0, [0, 2]] / np.linalg.norm(F[0, [0, 2]]), F[2, [0, 2]] / np.linalg.norm(F[2, [0, 2]])))
+        xs = tuple(b.get("x", (-DOOR_HALF_M, DOOR_HALF_M)))
+        zs = tuple(b.get("z", DOOR_Z_M))
+        doors.append((F[3, [0, 2]], F[0, [0, 2]] / np.linalg.norm(F[0, [0, 2]]), F[2, [0, 2]] / np.linalg.norm(F[2, [0, 2]]),
+                      xs, zs))
     lines = path.read_text().splitlines(keepends=True)
     V = np.array([[float(t) for t in ln.split()[1:4]] for ln in lines if ln.startswith("v ")])
     out, cur, mat = [], None, None
@@ -57,16 +72,19 @@ def main(argv):
             idx = [int(t.split("/")[0]) - 1 for t in ln.split()[1:]]
             P = V[idx]
             hit = None
-            for g, (o, ax, az) in enumerate(doors):
+            for g, (o, ax, az, xs, zs) in enumerate(doors):
                 x = (P[:, [0, 2]] - o) @ ax
                 z = (P[:, [0, 2]] - o) @ az
-                if x.min() < DOOR_HALF_M and x.max() > -DOOR_HALF_M and z.max() > DOOR_Z_M[0] and z.min() < DOOR_Z_M[1]:
+                if x.min() < xs[1] - TOL_M and x.max() > xs[0] + TOL_M and z.max() > zs[0] + TOL_M and z.min() < zs[1] - TOL_M:
                     hit = g
                     break
             if hit is not None:
-                o, ax, az = doors[hit]
-                pieces = [clip(list(P), ax, o, -1.0, -DOOR_HALF_M), clip(list(P), ax, o, 1.0, DOOR_HALF_M)]
-                added.setdefault((cur, mat), []).extend(p for p in pieces if len(p) >= 3)
+                o, ax, az, xs, zs = doors[hit]
+                mid = clip(clip(list(P), ax, o, 1.0, xs[0]), ax, o, -1.0, xs[1])     # the band across the garage
+                pieces = [clip(list(P), ax, o, -1.0, xs[0]), clip(list(P), ax, o, 1.0, xs[1])]
+                if len(mid) >= 3:
+                    pieces += [clip(mid, az, o, -1.0, zs[0]), clip(mid, az, o, 1.0, zs[1])]
+                added.setdefault((cur, mat), []).extend(p for p in pieces if len(p) >= 3 and area(p) > 1e-4)
                 per[hit + 1] = per.get(hit + 1, 0) + 1
                 cut += 1
                 continue
@@ -85,8 +103,15 @@ def main(argv):
                 tail.append(f"f {k[0]} {k[i]} {k[i + 1]}\n")
             n += len(poly)
     path.write_text("".join(out + tail))
-    print(json.dumps({"wall_faces_cut": cut, "per_garage": per, "doorway_m": 2 * DOOR_HALF_M}))
+    print(json.dumps({"wall_faces_cut": cut, "per_garage": per, "cleared": "each garage box's footprint (x, z)"}))
+    return cut
 
 
 if __name__ == "__main__":
-    main(sys.argv)
+    # a face clipped by one box keeps the parts outside it, which may lie in the next box (the boxes touch: pitch
+    # 14.8-15.1 m, width 14.8): passes until nothing is cut
+    for _ in range(6):
+        if main(sys.argv) == 0:
+            break
+    else:
+        raise SystemExit("faces still cut after 6 passes")
