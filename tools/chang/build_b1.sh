@@ -121,7 +121,7 @@ run trackside $K kuwaitpkg.trackside --base "$H/racescenes/package" --gamedata "
     --terrain-erp "$W/terrain/buriram_terrain.erp" --config "$R/tracks/buriram/trackside.json" \
     --out "$H/trackside" --tag "$TAG"
 prev="$H/trackside/package"
-for d in worlds regate tsreach garages full racescenes trackside; do rm -rf "${H:?}/${d:?}/package"; done
+for d in worlds regate tsreach garages full racescenes; do rm -rf "${H:?}/${d:?}/package"; done
 next_stage() { old="$prev"; prev="$1"; case "$old" in "$H"/*/package) [ "$old" != "$prev" ] && rm -rf "${old:?}" ;; esac; return 0; }
 for m in stocklayers camfix introcams pittriggers introflag wallscenes; do
     run $m $K kuwaitpkg.$m --base "$prev" --out "$H/$m" --tag "$TAG"
