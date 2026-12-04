@@ -42,3 +42,11 @@ Decided 4 Dec: private use only, as Dubai; ship code `buriram`.
 4. Every inherited database value set from Chang's own data (weather, date, crowd colours, pit loss, trivia).
 5. Swofty addon only, `*_PRIVATE.zip`, split at 400 MiB with the manifest at the root, sha256 recorded,
    `copy /b` and `certutil` commands.
+
+## 4. The build chain (4 Dec)
+
+Aragón's chain (`../MotorLand-Aragon` at `3d2a3b6`: `tools/aragon`, `tracks/paul_ricard`) is staged unedited in
+`work/aragon_chain/` (git-ignored). Each script comes into `tools/chang/` (and its data into `tracks/buriram/`) only
+once it is adapted to Chang and checked, so nothing committed carries Aragón's values as Chang's. Done:
+`prepare_inputs.py`, `ac_markers.py`, `tracks/buriram/trackgen/chang.yaml`. KMT's toolchain: `vendor/kuwait-f1-mod`
+= KMT `d5e2433` (Aragón's pin), from `git archive` of the local KMT checkout.
