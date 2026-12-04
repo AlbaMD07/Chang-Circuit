@@ -3,3 +3,5 @@ builds/**/*.zip
 builds/**/*.z0*
 __pycache__/
 *.pyc
+data/traced/*.csv
+data/traced/*_grid.json
