@@ -147,6 +147,10 @@ log "AI pace (EA car model, own line, timing-line re-time, EA braking, race buil
     || { tail -30 "$H/pace.log"; exit 1; }
 grep -E "^\| ai\.|origin|worst" "$H/pace.log" || true
 next_stage "$H/pace/race/package"
+# no brake line where the records brake and no curve limits (EA: 1 of 382); B1's T5 and T8 had one (lesson 31)
+( cd "$R/vendor/kuwait-f1-mod/tools/package" && PACE_WORK="$H/pace" $PY "$R/tools/chang/pace/brakeline_fix.py" "$prev" \
+    "$H/brakelines/package" ) > "$H/brakelines.log" 2>&1 || { tail -20 "$H/brakelines.log"; exit 1; }
+tail -1 "$H/brakelines.log" | cut -c1-300; next_stage "$H/brakelines/package"
 rm -rf "${H:?}/pace/base" "${H:?}/pace/r0" "${H:?}/pace/build" "${H:?}/pace/relined.erp"
 
 run colourfix $K kuwaitpkg.colourfix --base "$prev" --out "$H/colourfix" --tag "$TAG"; next_stage "$H/colourfix/package"
@@ -157,6 +161,10 @@ next_stage "$H/menu_art/package"
 run markupfix $K markupfix "$prev" "$GD" "$H/markupfix/package"; next_stage "$H/markupfix/package"
 run pitmerge $K pit_merge "$prev" "$GD" "$H/pitmerge/package"; next_stage "$H/pitmerge/package"
 run pitspace $K pit_space "$prev" "$GD" "$H/pitspace/package"; next_stage "$H/pitspace/package"
+# the 80 km/h zone at Bahrain's distances from the boxes, the AI's pit pace driven again (lesson 32)
+( cd "$R/vendor/kuwait-f1-mod/tools/package" && PACE_WORK="$H/pace" $PY "$R/tools/chang/pace/pit_limiter_ea.py" "$prev" \
+    "$H/pitlimit/package" ) > "$H/pitlimit.log" 2>&1 || { tail -20 "$H/pitlimit.log"; exit 1; }
+tail -1 "$H/pitlimit.log" | cut -c1-300; next_stage "$H/pitlimit/package"
 run prune $K prune_aragon "$prev" "$H/prune/package"; next_stage "$H/prune/package"
 # no pit building with a balcony in B1: the podium (racescenes: Bahrain's 3.9 m over the lane, 4.4 m over our ground)
 # stands on EA's site cabin against the wall beside it (KMT H27's podiumbase), before functional turns its crowd (lesson 17)
@@ -203,10 +211,17 @@ $K pace_gate "$prev/buriram.erp" "$R/tracks/buriram/ai_pace_reference.json" > "$
 $K fom_gate "$prev/buriram.erp" > "$H/gate_fom.log" 2>&1 || G_FAIL="$G_FAIL fom"
 $K pkg_audit "$prev" --bahrain "$B/bahrain_common.erp" --b2 "$R/vendor/kuwait-f1-mod/game_files/decoded/b2pkg" \
     --json "$H/pkg_audit.json" > "$H/gate_pkg.log" 2>&1 || G_FAIL="$G_FAIL pkg_audit"
+( cd "$R/vendor/kuwait-f1-mod/tools/package" && PACE_WORK="$H/pace" $PY "$R/tools/chang/pace/brakeline_fix.py" "$prev" --check ) \
+    > "$H/gate_brakelines.log" 2>&1 || G_FAIL="$G_FAIL brakelines"
+( cd "$R/vendor/kuwait-f1-mod/tools/package" && PACE_WORK="$H/pace" $PY "$R/tools/chang/pace/pitloss.py" "$prev/buriram.erp" ) \
+    > "$H/gate_pitloss.log" 2>&1
+$PY -c "import re,sys; m=re.search(r'loss ([0-9.]+) s', open('$H/gate_pitloss.log').read()); sys.exit(0 if m and 12.4 <= float(m.group(1)) <= 28.4 else 1)" \
+    || G_FAIL="$G_FAIL pitloss"
 $K origin_test "chang=$prev/buriram.erp" > "$H/gate_origin.log" 2>&1
 $PY -c "import re,sys; m=re.search(r'a line\+route: median +([-+0-9]+)', open('$H/gate_origin.log').read()); sys.exit(0 if m and abs(int(m.group(1))) <= 10 else 1)" \
     || G_FAIL="$G_FAIL origin"
 cat "$H/gate_barriers.log" "$H/gate_pace.log" "$H/gate_fom.log"; tail -1 "$H/gate_pkg.log"; tail -1 "$H/gate_origin.log"
+cut -c1-120 "$H/gate_brakelines.log" | tail -1; tail -1 "$H/gate_pitloss.log"
 echo "$prev" > "$H/final_package.txt"
 if [ -n "$G_FAIL" ]; then log "GATES FAILED:$G_FAIL (no zip)"; exit 1; fi
 log "gates PASS"
