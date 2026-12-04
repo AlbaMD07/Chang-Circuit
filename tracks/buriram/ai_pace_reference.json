@@ -1,0 +1,13 @@
+{
+ "_doc": "Chang's AI pace reference (constitution gate; Dubai lesson 47): the 2026 McLaren's dry, grip-1, ERS-1 records of build B1 (EA's level: ai_difficulty top step 1.118 against EA's 28 tracks p10-p90 1.101-1.130, p50 1.115; bottom step 1.375 against 1.355-1.428; braking within 4.5% of EA's by difficulty). Change only with a written reason in 'history'.",
+ "mclaren_2026_top_lap_s": 63.312,
+ "mclaren_2026_median_lap_s": 74.586,
+ "tolerance_pct": 0.3,
+ "history": [
+  {
+   "build": "B1",
+   "date": "2026-12-04",
+   "reason": "first reference: the level measured at EA's (ai_difficulty, brkcurve), line solved on Chang's own asphalt edges, laid out from the timing line (origin_test median -2 m)"
+  }
+ ]
+}

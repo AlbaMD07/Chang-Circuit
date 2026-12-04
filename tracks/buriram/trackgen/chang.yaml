@@ -34,9 +34,6 @@ timing:
   sector_s_m:
     - {xy: [552.659, 33.153]}     # AC_TIME_1 gate centre
     - {xy: [-220.035, -130.396]}  # AC_TIME_2 gate centre
-terrain:
-  grid_cell_m: 8.0              # the apron's cells as the run-off band's: 15 m cells left slivers between the band's slanted
-                                # outer edge and the terrain's straight row edge at the wall foot (lint collision.holes, lesson 22)
 collision:
   grid_cell_m: 8.0              # Dubai lesson 13: 16 m apron cells left slivers where the run-off meets the apron (lint collision.holes, Chang lesson 19)
   station_stride: 2             # Aragón 0.27 (EA's grids 2.3-2.8 m)

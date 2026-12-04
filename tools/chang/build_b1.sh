@@ -121,16 +121,16 @@ run trackside $K kuwaitpkg.trackside --base "$H/racescenes/package" --gamedata "
     --terrain-erp "$W/terrain/buriram_terrain.erp" --config "$R/tracks/buriram/trackside.json" \
     --out "$H/trackside" --tag "$TAG"
 prev="$H/trackside/package"
-# spectator cameras mirrored across pit box 2 (Chang's pit set is mirrored from Bahrain's, as Aragon's; lesson 18) and the
-# F1Garage placements turned along the lane's travel (Aragon 0.44)
-run specfix env PYTHONPATH="$PYTHONPATH:$R/vendor/kuwait-f1-mod/tools/camtrack" $PY "$R/tools/chang/specfix.py" "$prev" "$H/specfix/package"
-prev="$H/specfix/package"
 for d in worlds regate tsreach garages full racescenes trackside; do rm -rf "${H:?}/${d:?}/package"; done
 next_stage() { old="$prev"; prev="$1"; case "$old" in "$H"/*/package) [ "$old" != "$prev" ] && rm -rf "${old:?}" ;; esac; return 0; }
 for m in stocklayers camfix introcams pittriggers introflag wallscenes; do
     run $m $K kuwaitpkg.$m --base "$prev" --out "$H/$m" --tag "$TAG"
     next_stage "$H/$m/package"
 done
+# after camfix / introcams, which re-place the spectator cameras (lesson 18): spectator cameras mirrored across pit box 2 (Chang's pit set is mirrored from Bahrain's, as Aragon's; lesson 18) and the
+# F1Garage placements turned along the lane's travel (Aragon 0.44)
+run specfix env PYTHONPATH="$PYTHONPATH:$R/vendor/kuwait-f1-mod/tools/camtrack" $PY "$R/tools/chang/specfix.py" "$prev" "$H/specfix/package"
+next_stage "$H/specfix/package"
 run ambience $K kuwaitpkg.ambience --base "$prev" --out "$H/ambience" --tag "$TAG"; next_stage "$H/ambience/package"
 run myteamslots $K kuwaitpkg.myteamslots --base "$prev" \
     --bahrain-myteam "$R/third_party_private/game/2025_asset_groups/environment_package/tracks/bahrain/wep/bahrain_f1_26_myteam.erp" \

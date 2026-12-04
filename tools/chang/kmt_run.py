@@ -216,6 +216,9 @@ EDITS: dict[str, list[tuple[str, str, object]]] = {
         # Chang (lesson 22): the apron is drawn in EA's grass (tg_run CHANG_GRASS_GROUND) and Buriram is lawn past its
         # run-off: its physics is EA's grass too (KMT's "desert sand" stand-in, loose surface = gravel, is Kuwait's)
         ('    "COL_Terrain": "HDG+",', '    "COL_Terrain": "GRS+",', 1),
+        # (lesson 22) the decimated terrain keeps its border: free, it pulled back from the grass band's outer edge where
+        # the band ends at a wall (2 holes, 0.28-0.33 m2, at the wall's foot)
+        ('FREE_BORDER_OBJECTS = {"COL_Terrain"}', 'FREE_BORDER_OBJECTS = set()', 1),
         # 0.27: the road's edges are skirted only where KMT's gap probe finds a slot (as kerbs and
         # run-off already are): trackgen's road and kerbs share their edge, so 10,652 skirt triangles (every 2 m row, both
         # sides) bought nothing but cells; the probe still skirts any edge with no surface within 3 cm past it
