@@ -304,14 +304,15 @@ def _layer_clear(meshes):
             u, w = (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den
             ins = (u >= 0.01) & (w >= 0.01) & (u + w <= 0.99)
             for o, dd in zip(c[ins], d[ins]):
-                if (parea[piece[j]], j) > (parea[piece[o]], o):
-                    continue                        # the smaller piece moves (ties: the lower index)
                 sgn = np.sign(dd) if abs(dd) > 1e-4 else (1.0 if on[o] @ on[j] > 0 else -1.0)
                 disp = on[o] * sgn * (LAYER_CLEAR_M - abs(dd))
-                for q in F[j]:
-                    key = (int(own[j]), int(q))
-                    if key not in move or np.linalg.norm(disp) > np.linalg.norm(move[key]):
-                        move[key] = disp
+                # the smaller piece moves (ties: the lower index), whichever face found the pair: a pair is found only
+                # from the face whose centre lies inside the other, so leaving it to the other face loses it
+                mover, dsp = (j, disp) if (parea[piece[j]], j) < (parea[piece[o]], o) else (o, -disp)
+                for q in F[mover]:
+                    key = (int(own[mover]), int(q))
+                    if key not in move or np.linalg.norm(dsp) > np.linalg.norm(move[key]):
+                        move[key] = dsp
         if not move:
             break
         by = {}
@@ -373,27 +374,36 @@ def _install_ground_clear():
                 up = nrm[:, 1] > 0.995 * np.maximum(ar, 1e-12)
                 if not up.any():
                     continue
-                ij = np.floor((Tt[up].reshape(-1, 3)[:, [0, 2]] - lo) / cell).astype(int)
-                okc = (ij >= 0).all(1) & (ij < np.array(H.shape)).all(1)
-                h = np.full(len(ij), -np.inf)
-                h[okc] = H[ij[okc, 0], ij[okc, 1]]
-                h = h.reshape(-1, 3)
-                fin = np.isfinite(h)
-                close = fin & (np.abs(Tt[up][:, :, 1] - np.where(fin, h, 0.0)) < LAYER_CLEAR_M)
-                near = (close.sum(1) >= 2) & ~(fin & ~close).any(1)     # on our ground, partly past its edge allowed
-                if not near.any():
-                    continue
                 tgt = {}
-                for f, hh, cl in zip(np.asarray(sf.tri)[up][near], h[near], close[near]):
-                    for q, y, c_ in zip(f, hh, cl):
-                        if c_:
-                            tgt[int(q)] = min(tgt.get(int(q), np.inf), y - LAYER_CLEAR_M)
-                P2 = P.copy()
+                for f, tt in zip(np.asarray(sf.tri)[up], Tt[up]):
+                    e_ = float(np.linalg.norm(tt - np.roll(tt, 1, axis=0), axis=1).max())
+                    kk = int(np.clip(np.ceil(e_ / cell), 1, 60))
+                    i, j = np.meshgrid(np.arange(kk + 1), np.arange(kk + 1), indexing="ij")
+                    w = (i + j) <= kk
+                    Q = np.stack([1 - i[w] / kk - j[w] / kk, i[w] / kk, j[w] / kk], 1) @ tt
+                    ij = np.floor((Q[:, [0, 2]] - lo) / cell).astype(int)
+                    okc = (ij >= 0).all(1) & (ij < np.array(H.shape)).all(1)
+                    h = np.full(len(Q), -np.inf)
+                    h[okc] = H[ij[okc, 0], ij[okc, 1]]
+                    fin = np.isfinite(h)
+                    if not fin.any():
+                        continue
+                    dy = Q[fin, 1] - h[fin]
+                    if dy.max() > LAYER_CLEAR_M or (np.abs(dy) >= LAYER_CLEAR_M).all():
+                        continue                    # raised over our ground (his own step), or clear of it
+                    sink = float(dy.max()) + LAYER_CLEAR_M
+                    if sink > 2 * LAYER_CLEAR_M:
+                        continue
+                    for q in f:
+                        tgt[int(q)] = max(tgt.get(int(q), 0.0), sink)
+                    sunk += 1
+                    area += float(np.linalg.norm(np.cross(tt[1] - tt[0], tt[2] - tt[0])) / 2)
+                if not tgt:
+                    continue
+                P2 = np.array(P, copy=True)
                 qs = np.array(list(tgt), int)
-                P2[qs, 1] = np.minimum(P2[qs, 1], np.array([tgt[q] for q in qs]))
+                P2[qs, 1] -= np.array([tgt[q] for q in qs]).astype(P2.dtype)
                 sf.pos = P2
-                sunk += int(near.sum())
-                area += float(ar[up][near].sum() / 2)
             print(f"[tg_run] ground_clear: {sunk} of his faces ({area:.0f} m2) sunk {LAYER_CLEAR_M} m under our ground",
                   file=sys.stderr)
             lc = _layer_clear([_Mesh(sf, "surface") for sf in his])
