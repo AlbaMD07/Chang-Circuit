@@ -216,26 +216,51 @@ LAYER_CLEAR_PASSES = 8
 SMALL_R_M = 2.0
 
 
-def _faces(k):
-    nodes = [n for n, _ in k.world_meshes() if n.verts is not None and n.indices is not None and len(n.indices)]
+class _Mesh:
+    """One mesh for _layer_clear: a kn5 node (verts["pos"]) or a terraingen Surface (pos)."""
+    def __init__(self, obj, kind):
+        self.obj, self.kind = obj, kind
+
+    @property
+    def tri(self):
+        return np.asarray(self.obj.indices).reshape(-1, 3) if self.kind == "node" else np.asarray(self.obj.tri)
+
+    @property
+    def pos(self):
+        return (self.obj.verts["pos"] if self.kind == "node" else self.obj.pos)[:, :3].astype(np.float64)
+
+    def move(self, q, dsp):
+        if self.kind == "node":
+            v = self.obj.verts.copy()
+            P = v["pos"].astype(np.float64)
+            P[q, :3] += dsp
+            v["pos"] = P
+            self.obj.verts = v
+        else:
+            P = np.array(self.obj.pos, copy=True)
+            P[q, :3] += dsp.astype(P.dtype)
+            self.obj.pos = P
+
+
+def _faces(meshes):
     T, own, tri, piece, base = [], [], [], [], 0
-    for i, n in enumerate(nodes):
-        F = n.indices.reshape(-1, 3)
-        T.append(n.verts["pos"].astype(np.float64)[F])
+    for i, m in enumerate(meshes):
+        F = m.tri
+        T.append(m.pos[F])
         own.append(np.full(len(F), i))
         tri.append(np.arange(len(F)))
-        lab = _components(n.indices, len(n.verts))
+        lab = _components(F.reshape(-1), int(F.max()) + 1)
         piece.append(lab[F[:, 0]] + base)
         base += int(lab.max()) + 1
-    return nodes, np.concatenate(T), np.concatenate(own), np.concatenate(tri), np.concatenate(piece)
+    return np.concatenate(T), np.concatenate(own), np.concatenate(tri), np.concatenate(piece)
 
 
-def _layer_clear(k):
+def _layer_clear(meshes):
     from scipy.spatial import cKDTree
     total, todo = 0, None
     for _ in range(LAYER_CLEAR_PASSES):
-        nodes, O, own, tri, piece = _faces(k)
-        F = np.concatenate([n.indices.reshape(-1, 3) for n in nodes])
+        O, own, tri, piece = _faces(meshes)
+        F = np.concatenate([m.tri for m in meshes])
         on = np.cross(O[:, 1] - O[:, 0], O[:, 2] - O[:, 0])
         a = np.linalg.norm(on, axis=1)
         ok = a > 1e-8
@@ -293,15 +318,11 @@ def _layer_clear(k):
         for (i, q), dsp in move.items():
             by.setdefault(i, []).append((q, dsp))
         for i, lst in by.items():
-            v = nodes[i].verts.copy()
-            P = v["pos"].astype(np.float64)
-            for q, dsp in lst:
-                P[q] += dsp
-            v["pos"] = P
-            nodes[i].verts = v
+            qs = np.array([q for q, _ in lst], int)
+            meshes[i].move(qs, np.array([d_ for _, d_ in lst]))
         mv = np.zeros(len(F), bool)
         for i, lst in by.items():                  # faces with a moved corner
-            mask = np.zeros(len(nodes[i].verts), bool)
+            mask = np.zeros(len(meshes[i].pos), bool)
             mask[[q for q, _ in lst]] = True
             sel = own == i
             mv[sel] = mask[F[sel]].any(1)
@@ -357,13 +378,16 @@ def _install_ground_clear():
                 h = np.full(len(ij), -np.inf)
                 h[okc] = H[ij[okc, 0], ij[okc, 1]]
                 h = h.reshape(-1, 3)
-                near = np.isfinite(h).all(1) & (np.abs(Tt[up][:, :, 1] - h) < LAYER_CLEAR_M).all(1)
+                fin = np.isfinite(h)
+                close = fin & (np.abs(Tt[up][:, :, 1] - np.where(fin, h, 0.0)) < LAYER_CLEAR_M)
+                near = (close.sum(1) >= 2) & ~(fin & ~close).any(1)     # on our ground, partly past its edge allowed
                 if not near.any():
                     continue
                 tgt = {}
-                for f, hh in zip(np.asarray(sf.tri)[up][near], h[near]):
-                    for q, y in zip(f, hh):
-                        tgt[int(q)] = min(tgt.get(int(q), np.inf), y - LAYER_CLEAR_M)
+                for f, hh, cl in zip(np.asarray(sf.tri)[up][near], h[near], close[near]):
+                    for q, y, c_ in zip(f, hh, cl):
+                        if c_:
+                            tgt[int(q)] = min(tgt.get(int(q), np.inf), y - LAYER_CLEAR_M)
                 P2 = P.copy()
                 qs = np.array(list(tgt), int)
                 P2[qs, 1] = np.minimum(P2[qs, 1], np.array([tgt[q] for q in qs]))
@@ -372,6 +396,9 @@ def _install_ground_clear():
                 area += float(ar[up][near].sum() / 2)
             print(f"[tg_run] ground_clear: {sunk} of his faces ({area:.0f} m2) sunk {LAYER_CLEAR_M} m under our ground",
                   file=sys.stderr)
+            lc = _layer_clear([_Mesh(sf, "surface") for sf in his])
+            print(f"[tg_run] layer_clear: {lc} corners of his faces moved to stand {LAYER_CLEAR_M} m clear of a "
+                  f"parallel face (final geometry, after the drape)", file=sys.stderr)
         return raw(materials, base, *a, **k)
     assemble._chang_ground_clear = True
     B.assemble = assemble
@@ -654,10 +681,6 @@ def install():
                 if bs["moved_components"]:
                     print(f"[tg_run] {os.path.basename(str(path))}: {bs['moved_components']} board pieces moved "
                           f"clear of the face they overlapped", file=sys.stderr)
-            if LAYER_CLEAR_M > 0 and os.path.basename(str(path)) == LAYER_KN5:
-                lc = _layer_clear(k)
-                print(f"[tg_run] {LAYER_KN5}: {lc} corners moved to stand {LAYER_CLEAR_M} m clear of a parallel face",
-                      file=sys.stderr)
             if st["baked"]:
                 print(f"[tg_run] {os.path.basename(str(path))}: {st['baked']} mesh nodes baked to world "
                       f"({st['mirrored']} mirrored)", file=sys.stderr)
