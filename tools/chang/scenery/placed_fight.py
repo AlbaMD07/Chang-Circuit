@@ -19,6 +19,7 @@ from kuwaitpkg import lint as L
 from kuwaitpkg import dressing as D
 
 TOL_M = 0.06
+SMALL_R_M = 2.0
 
 
 def placed(cx, box):
@@ -55,16 +56,17 @@ def main(pkg, gd, out, *box):
     on[ok] /= a[ok, None]
     oc = O.mean(1)
     orad = np.linalg.norm(O - oc[:, None], axis=2).max(1)
-    rmax = min(float(orad[ok].max()), 60.0)
-    tree = cKDTree(oc)
+    small = ok & (orad <= SMALL_R_M)                # small faces through a tight tree, the few large ones directly
+    si, big = np.nonzero(small)[0], np.nonzero(ok & ~small)[0]
+    tree = cKDTree(oc[si])
     isp = np.array([not groups[g][0].startswith("terrain:") for g in gid])
     sel = ok & isp
     if box:
         sel &= (oc[:, 0] > box[0]) & (oc[:, 0] < box[1]) & (oc[:, 2] > box[2]) & (oc[:, 2] < box[3])
     pairs, hits = Counter(), []
     for j in np.where(sel)[0]:
-        c = np.array(tree.query_ball_point(oc[j], rmax), int)
-        c = c[(gid[c] != gid[j]) & ok[c]]
+        c = np.r_[si[np.array(tree.query_ball_point(oc[j], orad[j] + SMALL_R_M + 0.05), int)], big]
+        c = c[(gid[c] != gid[j])]
         c = c[np.linalg.norm(oc[c] - oc[j], axis=1) <= orad[c] + 0.05]
         c = c[np.abs(on[c] @ on[j]) > 0.995]
         d = ((oc[j] - O[c, 0]) * on[c]).sum(1)
