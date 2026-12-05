@@ -389,10 +389,13 @@ def _install_ground_clear():
                     if not fin.any():
                         continue
                     dy = Q[fin, 1] - h[fin]
-                    if dy.max() > LAYER_CLEAR_M or (np.abs(dy) >= LAYER_CLEAR_M).all():
-                        continue                    # raised over our ground (his own step), or clear of it
-                    sink = float(dy.max()) + LAYER_CLEAR_M
-                    if sink > 2 * LAYER_CLEAR_M:
+                    if (np.abs(dy) >= LAYER_CLEAR_M).all():
+                        continue                    # clear of our ground everywhere
+                    lvl = float(np.percentile(dy, 90))  # a kerb or edge under a few samples does not decide it
+                    if lvl > LAYER_CLEAR_M:
+                        continue                    # raised over our ground (his own step)
+                    sink = min(lvl + LAYER_CLEAR_M, 2 * LAYER_CLEAR_M)
+                    if sink <= 1e-3:
                         continue
                     for q in f:
                         tgt[int(q)] = max(tgt.get(int(q), 0.0), sink)
