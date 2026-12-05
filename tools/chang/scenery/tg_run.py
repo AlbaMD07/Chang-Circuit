@@ -202,6 +202,160 @@ def _separate_boards(k, mats=None, all_orient=False):
     return {"moved_components": moved}
 
 
+# Chang B4 (lesson 36: the user, B3: "some aspects of the main building are still flickering"). His buildings use EA's
+# object_alpha shader (the texture has cut-outs), which draws both sides: back-to-back faces show as well as same-facing
+# ones.  _separate_boards looks only under BOARD_FIGHT_M (4 cm), aims at BOARD_GAP_M (5 cm) and, for two faces that face
+# each other, moves the face along its own normal, towards the other: B3 left 123 m2 of back-to-back pairs about 23 mm
+# apart in the main stand (seats on the building) and 10 m2 same-facing at 37 mm.  This last pass takes every pair of
+# parallel overlapping faces of the kn5 closer than LAYER_CLEAR_M, whatever their facing, and moves the corners of the
+# smaller piece's face straight away from the other face's plane until they stand LAYER_CLEAR_M apart (Dubai lesson 24:
+# 6 cm is clear; KMT H50: 3 cm still flickered).  Then his up-facing faces lying within LAYER_CLEAR_M of our drawn
+# ground (his floor slab 19 mm under our paddock tarmac, 51 m2) are sunk LAYER_CLEAR_M under it, as his ground is.
+LAYER_CLEAR_M = float(os.environ.get("CHANG_LAYER_CLEAR_M", "0.06"))
+LAYER_CLEAR_PASSES = 4
+SMALL_R_M = 2.0
+_OURH = {}
+
+
+def _faces(k):
+    nodes = [n for n, _ in k.world_meshes() if n.verts is not None and n.indices is not None and len(n.indices)]
+    T, own, tri, piece, base = [], [], [], [], 0
+    for i, n in enumerate(nodes):
+        F = n.indices.reshape(-1, 3)
+        T.append(n.verts["pos"].astype(np.float64)[F])
+        own.append(np.full(len(F), i))
+        tri.append(np.arange(len(F)))
+        lab = _components(n.indices, len(n.verts))
+        piece.append(lab[F[:, 0]] + base)
+        base += int(lab.max()) + 1
+    return nodes, np.concatenate(T), np.concatenate(own), np.concatenate(tri), np.concatenate(piece)
+
+
+def _layer_clear(k):
+    from scipy.spatial import cKDTree
+    total = 0
+    for _ in range(LAYER_CLEAR_PASSES):
+        nodes, O, own, tri, piece = _faces(k)
+        on = np.cross(O[:, 1] - O[:, 0], O[:, 2] - O[:, 0])
+        a = np.linalg.norm(on, axis=1)
+        ok = a > 1e-8
+        on = on / np.maximum(a, 1e-12)[:, None]
+        parea = np.bincount(piece, weights=a / 2)
+        oc = O.mean(1)
+        orad = np.linalg.norm(O - oc[:, None], axis=2).max(1)
+        small = ok & (orad <= SMALL_R_M)
+        si, big = np.nonzero(small)[0], np.nonzero(ok & ~small)[0]
+        tree = cKDTree(oc[si])
+        move = {}                                   # (node, vertex) -> displacement (largest wins)
+        for j in np.nonzero(ok)[0]:
+            c = np.r_[si[np.array(tree.query_ball_point(oc[j], orad[j] + SMALL_R_M + 0.05), int)], big]
+            c = c[(c != j) & (piece[c] != piece[j])]
+            c = c[np.linalg.norm(oc[c] - oc[j], axis=1) <= orad[c] + 0.05]
+            c = c[np.abs(on[c] @ on[j]) > 0.995]
+            if not len(c):
+                continue
+            d = ((oc[j] - O[c, 0]) * on[c]).sum(1)  # j's centre off the other's plane, along the other's normal
+            k_ = np.abs(d) < LAYER_CLEAR_M - 1e-3
+            c, d = c[k_], d[k_]
+            if not len(c):
+                continue
+            p = oc[j][None] - d[:, None] * on[c]
+            v0, v1, v2 = O[c, 1] - O[c, 0], O[c, 2] - O[c, 0], p - O[c, 0]
+            d00, d01, d11 = (v0 * v0).sum(1), (v0 * v1).sum(1), (v1 * v1).sum(1)
+            d20, d21 = (v2 * v0).sum(1), (v2 * v1).sum(1)
+            den = np.maximum(d00 * d11 - d01 * d01, 1e-12)
+            u, w = (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den
+            ins = (u >= 0.01) & (w >= 0.01) & (u + w <= 0.99)
+            for o, dd in zip(c[ins], d[ins]):
+                if (parea[piece[j]], j) > (parea[piece[o]], o):
+                    continue                        # the smaller piece moves (ties: the lower index)
+                sgn = np.sign(dd) if abs(dd) > 1e-4 else (1.0 if on[o] @ on[j] > 0 else -1.0)
+                disp = on[o] * sgn * (LAYER_CLEAR_M - abs(dd))
+                for q in nodes[own[j]].indices.reshape(-1, 3)[tri[j]]:
+                    key = (int(own[j]), int(q))
+                    if key not in move or np.linalg.norm(disp) > np.linalg.norm(move[key]):
+                        move[key] = disp
+        if not move:
+            break
+        by = {}
+        for (i, q), dsp in move.items():
+            by.setdefault(i, []).append((q, dsp))
+        for i, lst in by.items():
+            v = nodes[i].verts.copy()
+            P = v["pos"].astype(np.float64)
+            for q, dsp in lst:
+                P[q] += dsp
+            v["pos"] = P
+            nodes[i].verts = v
+        total += len(move)
+    return total
+
+
+def _our_heights():
+    """Our drawn ground's top (max y) on OUR_FOOT_CELL_M cells, NaN where none; barriers and signs aside."""
+    if "H" not in _OURH:
+        from terraingen.objload import load_obj
+        parts = [p for p in load_obj(os.environ["ARAGON_OBJ"])
+                 if p.obj not in ("Barrier_Wall", "Barrier_Fence", "Signs_Regulation")]
+        T = np.concatenate([p.v[p.f] for p in parts])
+        lo = T[..., [0, 2]].reshape(-1, 2).min(0) - 2
+        shape = tuple(np.ceil((T[..., [0, 2]].reshape(-1, 2).max(0) + 2 - lo) / OUR_FOOT_CELL_M).astype(int) + 1)
+        H = np.full(shape, -np.inf)
+        e = np.linalg.norm(T[..., [0, 2]] - np.roll(T[..., [0, 2]], 1, axis=1), axis=2).max(1)
+        n = np.clip(np.ceil(e / (OUR_FOOT_CELL_M * 0.5)), 1, 2000).astype(int)
+        for kk in np.unique(n):
+            sel = T[n == kk]
+            i, j = np.meshgrid(np.arange(kk + 1), np.arange(kk + 1), indexing="ij")
+            w = (i + j) <= kk
+            W = np.stack([1 - i[w] / kk - j[w] / kk, i[w] / kk, j[w] / kk], 1)
+            step = max(1, 2_000_000 // len(W))
+            for c in range(0, len(sel), step):
+                Q = np.einsum("sk,tkd->tsd", W, sel[c:c + step]).reshape(-1, 3)
+                ij = np.floor((Q[:, [0, 2]] - lo) / OUR_FOOT_CELL_M).astype(int)
+                np.maximum.at(H, (ij[:, 0], ij[:, 1]), Q[:, 1])
+        H[~np.isfinite(H)] = np.nan
+        _OURH.update(H=H, lo=lo)
+    return _OURH["H"], _OURH["lo"]
+
+
+def _sink_on_our_ground(k):
+    if "ARAGON_OBJ" not in os.environ:
+        return 0
+    H, lo = _our_heights()
+    moved = 0
+    for n, _ in k.world_meshes():
+        if n.verts is None or n.indices is None or not len(n.indices):
+            continue
+        F = n.indices.reshape(-1, 3)
+        P = n.verts["pos"].astype(np.float64)
+        T = P[F]
+        nrm = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+        up = nrm[:, 1] > 0.995 * np.maximum(np.linalg.norm(nrm, axis=1), 1e-12)
+        if not up.any():
+            continue
+        ij = np.floor((T[up].reshape(-1, 3)[:, [0, 2]] - lo) / OUR_FOOT_CELL_M).astype(int)
+        okc = (ij >= 0).all(1) & (ij < np.array(H.shape)).all(1)
+        h = np.full(len(ij), np.nan)
+        h[okc] = H[ij[okc, 0], ij[okc, 1]]
+        h = h.reshape(-1, 3)
+        dy = T[up][:, :, 1] - h
+        near = np.isfinite(dy).all(1) & (np.abs(dy) < LAYER_CLEAR_M).all(1)
+        if not near.any():
+            continue
+        target = {}
+        for f, hh in zip(F[up][near], h[near]):
+            for q, y in zip(f, hh):
+                target[int(q)] = min(target.get(int(q), np.inf), y - LAYER_CLEAR_M)
+        v = n.verts.copy()
+        Pv = v["pos"].astype(np.float64)
+        for q, y in target.items():
+            Pv[q, 1] = min(Pv[q, 1], y)
+        v["pos"] = Pv
+        n.verts = v
+        moved += int(near.sum())
+    return moved
+
+
 # Fenryr's own ground (0.25).  It was left out (--ac-exclude) so trackgen's would replace it, but trackgen draws
 # only the road, kerbs, run-off and pit; beyond them terraingen lays only its filler (a flat 128 m grid just under
 # our lowest surface).  His hills, embankments and cuttings went with it, and everything on them (trees, buildings,
@@ -479,6 +633,11 @@ def install():
                 if bs["moved_components"]:
                     print(f"[tg_run] {os.path.basename(str(path))}: {bs['moved_components']} board pieces moved "
                           f"clear of the face they overlapped", file=sys.stderr)
+            if LAYER_CLEAR_M > 0 and os.path.basename(str(path)) == LAYER_KN5:
+                sk = _sink_on_our_ground(k)
+                lc = _layer_clear(k)
+                print(f"[tg_run] {LAYER_KN5}: {sk} faces sunk {LAYER_CLEAR_M} m under our ground, {lc} corners moved "
+                      f"to stand {LAYER_CLEAR_M} m clear of a parallel face", file=sys.stderr)
             if st["baked"]:
                 print(f"[tg_run] {os.path.basename(str(path))}: {st['baked']} mesh nodes baked to world "
                       f"({st['mirrored']} mirrored)", file=sys.stderr)
