@@ -25,6 +25,11 @@ Known issues
   pit building.
 
 Changelog
+- 1.2.0 (B3): from your 1.1.0 race: the AI no longer takes turn 4 too fast (its corner zone, where the AI drives
+  a corner rather than a straight, ended before the corner began; it now runs through the corner's exit, as on EA's
+  tracks). The flicker on the main stand and pit building: Chang's glass, wall and number panels lay 0-3 cm over the
+  faces behind them, and one stand had a hidden copy 3 mm behind it; they now stand 5 cm apart (82% less layered
+  surface on the main building, 93% less over the circuit). AI pace and ERS unchanged.
 - 1.1.0 (B2): Chang's own scenery: the main grandstand over the pit building, the stands by the straight, the start
   gantry, the paddock and drag-strip buildings, poles, cameras and adverts (Mitja Bonca's models). Chang's walls in the
   collision with EA's barriers drawn on every wall (1.0.0's walls were not drawn: invisible walls). EA's crowd in the

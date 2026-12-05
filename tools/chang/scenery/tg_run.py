@@ -66,6 +66,13 @@ BOARD_FIGHT_M = 0.04
 BOARD_PASSES = 6
 BOARD_MATS = __import__("re").compile(r"(?i)^(signs|sponsors?|digiflag(?!_pole)\w*|screen\w*|dist\w*|marquez|start|podium|"
                                       r"mi_ara_bridgestripes_01|tower_gsm)$")
+# Chang (lesson 35: the user, B2: "some areas of the main building were flickering"): Mitja Bonca's buildings.kn5 lays
+# glass, wall and number panels 0-3 cm over the faces behind them (13 - Default glass on 01 - Default, 14 on 01/02, 05
+# on 01) and keeps grandStand12_FAR, a 39-triangle copy of grandStand12, 3 mm behind it: 3,900 m2 in the main stand
+# and pit building.  AC draws them with its depth bias; the game does not.  With CHANG_LAYER_KN5 naming the kn5, every
+# material there is separated as the boards are (Aragón 0.24's rule, any orientation): the front piece comes
+# forward to BOARD_GAP_M, back-to-back faces part, layers inside one piece move only the front face's corners.
+LAYER_KN5 = os.environ.get("CHANG_LAYER_KN5", "")
 
 
 def _components(faces, nv):
@@ -78,7 +85,8 @@ def _components(faces, nv):
     return lab
 
 
-def _separate_boards(k):
+def _separate_boards(k, mats=None, all_orient=False):
+    mats = mats or BOARD_MATS
     from scipy.spatial import cKDTree
     nodes = [n for n, _ in k.world_meshes() if n.verts is not None and len(n.indices)]
     names = {id(n): k.materials[n.material].name for n in nodes}
@@ -100,7 +108,7 @@ def _separate_boards(k):
     piece = np.concatenate(piece)
     on = np.cross(O[:, 1] - O[:, 0], O[:, 2] - O[:, 0])
     a = np.linalg.norm(on, axis=1)
-    up = (a > 1e-8) & (np.abs(on[:, 1]) < 0.5 * np.maximum(a, 1e-12))
+    up = (a > 1e-8) & (all_orient | (np.abs(on[:, 1]) < 0.5 * np.maximum(a, 1e-12)))
     on = on / np.maximum(a, 1e-12)[:, None]
     piece_area = np.bincount(piece, weights=a / 2, minlength=int(piece.max()) + 1)
     oc = O.mean(1)
@@ -108,9 +116,11 @@ def _separate_boards(k):
     uidx = np.nonzero(up)[0]
     tree = cKDTree(oc[uidx])
     rmax = min(float(orad[uidx].max()), 30.0) if len(uidx) else 0.0
+    if all_orient and len(uidx):                    # every face: checks._coplanar's reach (a 30 m face is found from its own)
+        rmax = min(float(orad[uidx].max()), 60.0)
     moved = 0
     for i, n in enumerate(nodes):
-        if not BOARD_MATS.match(names[id(n)]):
+        if not mats.match(names[id(n)]):
             continue
         idx_n = np.nonzero(own == i)[0]
         lab = _components(n.indices, len(n.verts))
@@ -144,13 +154,17 @@ def _separate_boards(k):
             # back to back: the gap behind it); same-facing faces behind another board are left to that board
             sep = d[ins] * np.sign(dot[ins])
             same = dot[ins] > 0
-            behind_board = same & (sep <= 0) & np.array([bool(BOARD_MATS.match(names[id(nodes[own[c]])]))
+            behind_board = same & (sep <= 0) & np.array([bool(mats.match(names[id(nodes[own[c]])]))
                                                          for c in cand[ins]])
             need = np.where(behind_board, 0.0, BOARD_GAP_M - np.where(same, sep, np.abs(sep)))
             # same plane, same facing, another piece: the smaller piece (a display, a print) comes forward
             flat = same & (np.abs(sep) <= 1e-4)
             if flat.any():
                 need = np.where(flat, np.where(piece_area[piece[j]] < piece_area[piece[cand[ins]]], BOARD_GAP_M, 0.0), need)
+            if all_orient:                            # Chang: the face behind steps back too (its own corners): the
+                back = same & (sep < 0) & (np.abs(sep) < BOARD_GAP_M)     # front one is not always found from it
+                if back.any():
+                    vpush.append((n.indices.reshape(-1, 3)[t], -on[j], float((BOARD_GAP_M + sep[back]).max())))
             if need.max() <= 0:
                 continue
             oc_ = cand[ins]
@@ -457,7 +471,8 @@ def install():
             if BOARD_GAP_M > 0:
                 bs = {"moved_components": 0}
                 for _ in range(BOARD_PASSES):          # a moved piece can carry its backing along: repeat
-                    m = _separate_boards(k)["moved_components"]
+                    lay = os.path.basename(str(path)) == LAYER_KN5
+                    m = _separate_boards(k, __import__("re").compile(".*") if lay else None, lay)["moved_components"]
                     bs["moved_components"] += m
                     if not m:
                         break

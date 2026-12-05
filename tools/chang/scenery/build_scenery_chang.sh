@@ -29,6 +29,8 @@ export ARAGON_OVERHEAD_M=2.5
 export CHANG_NODE_KN5=buildings.kn5
 export CHANG_DROP_NODES='podium0.*|marshallHut.*|semaphone01|advert_Transparent01|chang_statue.*'
 export CHANG_SEAT_NODES='grandStand06|grandStand01b|grandStand_B0[12]|grandStand_C0[12]'
+# his layered panels and the grandStand12_FAR twin separated (lesson 35)
+export CHANG_LAYER_KN5=buildings.kn5
 T="$PY $R/tools/chang/scenery/tg_run.py"
 mkdir -p "$OUT/align"
 $PY tools/chang/scenery/identity_alignment.py "$OUT/align/alignment.json"
@@ -39,7 +41,7 @@ $T terraingen.acexport field --kn5 "$FN/physical.kn5" --alignment "$OUT/align/al
 $T terraingen.acexport drape --kn5 "$FN/physical.kn5" --alignment "$OUT/align/alignment.json" \
     --collision "$SC_TRN" --field "$OUT/align/lift.npz" --out "$OUT/align/drape.npz" > "$OUT/align/drape.log" 2>&1
 $T terraingen build --obj "$SC_OBJ" --gamedata "$SC_GD" --out "$OUT" \
-    --cache "$R/work/scenery/cache_b2" --ac-kn5 "$FN/buildings.kn5" \
+    --cache "${SC_CACHE:-$R/work/scenery/cache_b2}" --ac-kn5 "$FN/buildings.kn5" \
     --ac-alignment "$OUT/align/alignment.json" --ac-field "$OUT/align/drape.npz" --ac-collision "$SC_TRN" \
     --ac-keepout ${SC_CUT:+--ac-cut-boxes "$SC_CUT"} > "$OUT/terrain.log" 2>&1
 cd "$R"

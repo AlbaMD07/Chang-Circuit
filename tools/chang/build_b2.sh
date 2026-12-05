@@ -151,6 +151,10 @@ next_stage "$H/pace/race/package"
 ( cd "$R/vendor/kuwait-f1-mod/tools/package" && PACE_WORK="$H/pace" $PY "$R/tools/chang/pace/brakeline_fix.py" "$prev" \
     "$H/brakelines/package" ) > "$H/brakelines.log" 2>&1 || { tail -20 "$H/brakelines.log"; exit 1; }
 tail -1 "$H/brakelines.log" | cut -c1-300; next_stage "$H/brakelines/package"
+# no corner zone that ends before its corner (EA: 47-153 m after its last brake line); B2's T4 zone ended on its line (lesson 34)
+( cd "$R/vendor/kuwait-f1-mod/tools/package" && PACE_WORK="$H/pace" $PY "$R/tools/chang/pace/zone_end_fix.py" "$prev" \
+    "$H/zones/package" ) > "$H/zones.log" 2>&1 || { tail -20 "$H/zones.log"; exit 1; }
+tail -1 "$H/zones.log" | cut -c1-300; next_stage "$H/zones/package"
 rm -rf "${H:?}/pace/base" "${H:?}/pace/r0" "${H:?}/pace/build" "${H:?}/pace/relined.erp"
 
 run colourfix $K kuwaitpkg.colourfix --base "$prev" --out "$H/colourfix" --tag "$TAG"; next_stage "$H/colourfix/package"
@@ -214,6 +218,8 @@ $K pkg_audit "$prev" --bahrain "$B/bahrain_common.erp" --b2 "$R/vendor/kuwait-f1
     --json "$H/pkg_audit.json" > "$H/gate_pkg.log" 2>&1 || G_FAIL="$G_FAIL pkg_audit"
 ( cd "$R/vendor/kuwait-f1-mod/tools/package" && PACE_WORK="$H/pace" $PY "$R/tools/chang/pace/brakeline_fix.py" "$prev" --check ) \
     > "$H/gate_brakelines.log" 2>&1 || G_FAIL="$G_FAIL brakelines"
+( cd "$R/vendor/kuwait-f1-mod/tools/package" && PACE_WORK="$H/pace" $PY "$R/tools/chang/pace/zone_end_fix.py" "$prev" --check ) \
+    > "$H/gate_zones.log" 2>&1 || G_FAIL="$G_FAIL zones"
 ( cd "$R/vendor/kuwait-f1-mod/tools/package" && PACE_WORK="$H/pace" $PY "$R/tools/chang/pace/pitloss.py" "$prev/buriram.erp" ) \
     > "$H/gate_pitloss.log" 2>&1
 $PY -c "import re,sys; m=re.search(r'loss ([0-9.]+) s', open('$H/gate_pitloss.log').read()); sys.exit(0 if m and 12.4 <= float(m.group(1)) <= 28.4 else 1)" \
