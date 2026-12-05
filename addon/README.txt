@@ -25,6 +25,14 @@ Known issues
   pit building.
 
 Changelog
+- 1.3.0 (B4): release polish. The main stand and pit building: Chang's buildings draw both sides of every face, so
+  faces back to back flickered as well as faces laid on each other; every such pair now stands at least 6 cm apart
+  (lessons from Kuwait and Dubai: 3 cm still flickered, 6 cm is clear), and his paddock slabs no longer lie on our
+  paddock tarmac. Layered faces closer than 5 cm on the main building: 818 m2 in 1.2.0, 67 m2 now. What is left is on
+  the top of the main stand, where his model stacks four or five layers within 10 cm. The run-off: 160 m2 of
+  drivable run-off (in bays where a barrier steps back between two measuring points: four places round the lap, two
+  of them beside the pit entry and exit) sent a car back to the track as if it had left the circuit; now it is part
+  of the circuit up to the barrier (7 m2 left). AI pace, ERS, walls, layout and everything else unchanged.
 - 1.2.0 (B3): from your 1.1.0 race: the AI no longer takes turn 4 too fast (its corner zone, where the AI drives
   a corner rather than a straight, ended before the corner began; it now runs through the corner's exit, as on EA's
   tracks). The flicker on the main stand and pit building: Chang's glass, wall and number panels lay 0-3 cm over the
