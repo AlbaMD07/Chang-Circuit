@@ -47,6 +47,12 @@ def main(pkg, gd, out, *box):
     box = [float(b) for b in box] if box else None
     cx = L.Ctx(Path(pkg), Path(gd))
     groups = [(f"terrain:{k}", "terrain", T) for k, T in cx.surfaces.items()]
+    if box:                                         # only terrain faces that reach into the box (plus a margin)
+        def inbox(T, m=10.0):
+            lo, hi = T[..., [0, 2]].min(1), T[..., [0, 2]].max(1)
+            return (hi[:, 0] > box[0] - m) & (lo[:, 0] < box[1] + m) & (hi[:, 1] > box[2] - m) & (lo[:, 1] < box[3] + m)
+        groups = [(a, b, T[inbox(T)]) for a, b, T in groups]
+        groups = [g for g in groups if len(g[2])]
     groups += placed(cx, box)
     O = np.concatenate([g[2] for g in groups])
     gid = np.concatenate([np.full(len(g[2]), i) for i, g in enumerate(groups)])
