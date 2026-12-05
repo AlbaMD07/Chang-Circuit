@@ -212,9 +212,8 @@ def _separate_boards(k, mats=None, all_orient=False):
 # 6 cm is clear; KMT H50: 3 cm still flickered).  Then his up-facing faces lying within LAYER_CLEAR_M of our drawn
 # ground (his floor slab 19 mm under our paddock tarmac, 51 m2) are sunk LAYER_CLEAR_M under it, as his ground is.
 LAYER_CLEAR_M = float(os.environ.get("CHANG_LAYER_CLEAR_M", "0.06"))
-LAYER_CLEAR_PASSES = 4
+LAYER_CLEAR_PASSES = 8
 SMALL_R_M = 2.0
-_OURH = {}
 
 
 def _faces(k):
@@ -233,9 +232,10 @@ def _faces(k):
 
 def _layer_clear(k):
     from scipy.spatial import cKDTree
-    total = 0
+    total, todo = 0, None
     for _ in range(LAYER_CLEAR_PASSES):
         nodes, O, own, tri, piece = _faces(k)
+        F = np.concatenate([n.indices.reshape(-1, 3) for n in nodes])
         on = np.cross(O[:, 1] - O[:, 0], O[:, 2] - O[:, 0])
         a = np.linalg.norm(on, axis=1)
         ok = a > 1e-8
@@ -246,16 +246,28 @@ def _layer_clear(k):
         small = ok & (orad <= SMALL_R_M)
         si, big = np.nonzero(small)[0], np.nonzero(ok & ~small)[0]
         tree = cKDTree(oc[si])
+        if todo is None:
+            check = np.nonzero(ok)[0]
+        else:                                       # later passes: the faces near anything that moved
+            near = set()
+            for q in tree.query_ball_point(oc[todo], 2 * SMALL_R_M + 0.1):
+                near.update(si[np.array(q, int)].tolist())
+            check = np.array(sorted(near | set(big.tolist()) | set(todo.tolist())), int)
+            check = check[ok[check]]
         move = {}                                   # (node, vertex) -> displacement (largest wins)
-        for j in np.nonzero(ok)[0]:
+        for j in check:
             c = np.r_[si[np.array(tree.query_ball_point(oc[j], orad[j] + SMALL_R_M + 0.05), int)], big]
-            c = c[(c != j) & (piece[c] != piece[j])]
+            c = c[c != j]
             c = c[np.linalg.norm(oc[c] - oc[j], axis=1) <= orad[c] + 0.05]
             c = c[np.abs(on[c] @ on[j]) > 0.995]
             if not len(c):
                 continue
+            # one piece: only faces that share no corner (a fold of one surface is not a layer)
+            c = c[(piece[c] != piece[j]) | (own[c] != own[j]) | ~np.isin(F[c], F[j]).any(1)]
+            if not len(c):
+                continue
             d = ((oc[j] - O[c, 0]) * on[c]).sum(1)  # j's centre off the other's plane, along the other's normal
-            k_ = np.abs(d) < LAYER_CLEAR_M - 1e-3
+            k_ = np.abs(d) < LAYER_CLEAR_M - 2e-3
             c, d = c[k_], d[k_]
             if not len(c):
                 continue
@@ -271,7 +283,7 @@ def _layer_clear(k):
                     continue                        # the smaller piece moves (ties: the lower index)
                 sgn = np.sign(dd) if abs(dd) > 1e-4 else (1.0 if on[o] @ on[j] > 0 else -1.0)
                 disp = on[o] * sgn * (LAYER_CLEAR_M - abs(dd))
-                for q in nodes[own[j]].indices.reshape(-1, 3)[tri[j]]:
+                for q in F[j]:
                     key = (int(own[j]), int(q))
                     if key not in move or np.linalg.norm(disp) > np.linalg.norm(move[key]):
                         move[key] = disp
@@ -287,73 +299,82 @@ def _layer_clear(k):
                 P[q] += dsp
             v["pos"] = P
             nodes[i].verts = v
+        mv = np.zeros(len(F), bool)
+        for i, lst in by.items():                  # faces with a moved corner
+            mask = np.zeros(len(nodes[i].verts), bool)
+            mask[[q for q, _ in lst]] = True
+            sel = own == i
+            mv[sel] = mask[F[sel]].any(1)
+        todo = np.nonzero(mv)[0]
         total += len(move)
     return total
 
 
-def _our_heights():
-    """Our drawn ground's top (max y) on OUR_FOOT_CELL_M cells, NaN where none; barriers and signs aside."""
-    if "H" not in _OURH:
-        from terraingen.objload import load_obj
-        parts = [p for p in load_obj(os.environ["ARAGON_OBJ"])
-                 if p.obj not in ("Barrier_Wall", "Barrier_Fence", "Signs_Regulation")]
-        T = np.concatenate([p.v[p.f] for p in parts])
-        lo = T[..., [0, 2]].reshape(-1, 2).min(0) - 2
-        shape = tuple(np.ceil((T[..., [0, 2]].reshape(-1, 2).max(0) + 2 - lo) / OUR_FOOT_CELL_M).astype(int) + 1)
-        H = np.full(shape, -np.inf)
-        e = np.linalg.norm(T[..., [0, 2]] - np.roll(T[..., [0, 2]], 1, axis=1), axis=2).max(1)
-        n = np.clip(np.ceil(e / (OUR_FOOT_CELL_M * 0.5)), 1, 2000).astype(int)
-        for kk in np.unique(n):
-            sel = T[n == kk]
-            i, j = np.meshgrid(np.arange(kk + 1), np.arange(kk + 1), indexing="ij")
-            w = (i + j) <= kk
-            W = np.stack([1 - i[w] / kk - j[w] / kk, i[w] / kk, j[w] / kk], 1)
-            step = max(1, 2_000_000 // len(W))
-            for c in range(0, len(sel), step):
-                Q = np.einsum("sk,tkd->tsd", W, sel[c:c + step]).reshape(-1, 3)
-                ij = np.floor((Q[:, [0, 2]] - lo) / OUR_FOOT_CELL_M).astype(int)
-                np.maximum.at(H, (ij[:, 0], ij[:, 1]), Q[:, 1])
-        H[~np.isfinite(H)] = np.nan
-        _OURH.update(H=H, lo=lo)
-    return _OURH["H"], _OURH["lo"]
+def _install_ground_clear():
+    """His up-facing faces lying on our drawn ground, sunk LAYER_CLEAR_M under it, in terraingen's assemble (after the
+    drape: at import the drape field puts his ground-level faces back on ours; B4's first try sank nothing that stayed:
+    160 m2 of his paddock slabs 0.2 mm under our paddock tarmac, 16 m2 on the outfield)."""
+    import terraingen.build as B
+    if getattr(B.assemble, "_chang_ground_clear", False):
+        return
+    raw = B.assemble
 
+    def short(sf):
+        return str(getattr(sf, "material", "")).split("/")[-1].replace(".material", "")
 
-def _sink_on_our_ground(k):
-    if "ARAGON_OBJ" not in os.environ:
-        return 0
-    H, lo = _our_heights()
-    moved = 0
-    for n, _ in k.world_meshes():
-        if n.verts is None or n.indices is None or not len(n.indices):
-            continue
-        F = n.indices.reshape(-1, 3)
-        P = n.verts["pos"].astype(np.float64)
-        T = P[F]
-        nrm = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
-        up = nrm[:, 1] > 0.995 * np.maximum(np.linalg.norm(nrm, axis=1), 1e-12)
-        if not up.any():
-            continue
-        ij = np.floor((T[up].reshape(-1, 3)[:, [0, 2]] - lo) / OUR_FOOT_CELL_M).astype(int)
-        okc = (ij >= 0).all(1) & (ij < np.array(H.shape)).all(1)
-        h = np.full(len(ij), np.nan)
-        h[okc] = H[ij[okc, 0], ij[okc, 1]]
-        h = h.reshape(-1, 3)
-        dy = T[up][:, :, 1] - h
-        near = np.isfinite(dy).all(1) & (np.abs(dy) < LAYER_CLEAR_M).all(1)
-        if not near.any():
-            continue
-        target = {}
-        for f, hh in zip(F[up][near], h[near]):
-            for q, y in zip(f, hh):
-                target[int(q)] = min(target.get(int(q), np.inf), y - LAYER_CLEAR_M)
-        v = n.verts.copy()
-        Pv = v["pos"].astype(np.float64)
-        for q, y in target.items():
-            Pv[q, 1] = min(Pv[q, 1], y)
-        v["pos"] = Pv
-        n.verts = v
-        moved += int(near.sum())
-    return moved
+    def assemble(materials, base, *a, **k):
+        ours = [sf for _, sf, _ in materials if sf is not None and short(sf).startswith("kwt_")]
+        his = [sf for _, sf, _ in materials if sf is not None and short(sf).startswith("ac_")]
+        if ours and his:
+            T = np.concatenate([np.asarray(sf.pos, np.float64)[sf.tri][..., :3] for sf in ours])
+            lo = T[..., [0, 2]].reshape(-1, 2).min(0) - 1
+            cell = 0.5
+            shape = tuple(np.ceil((T[..., [0, 2]].reshape(-1, 2).max(0) + 1 - lo) / cell).astype(int) + 1)
+            H = np.full(shape, -np.inf)
+            e = np.linalg.norm(T[..., [0, 2]] - np.roll(T[..., [0, 2]], 1, axis=1), axis=2).max(1)
+            n = np.clip(np.ceil(e / (cell * 0.5)), 1, 400).astype(int)
+            for kk in np.unique(n):
+                sel = T[n == kk]
+                i, j = np.meshgrid(np.arange(kk + 1), np.arange(kk + 1), indexing="ij")
+                w = (i + j) <= kk
+                W = np.stack([1 - i[w] / kk - j[w] / kk, i[w] / kk, j[w] / kk], 1)
+                step = max(1, 2_000_000 // len(W))
+                for c in range(0, len(sel), step):
+                    Q = np.einsum("sk,tkd->tsd", W, sel[c:c + step]).reshape(-1, 3)
+                    ij = np.floor((Q[:, [0, 2]] - lo) / cell).astype(int)
+                    np.maximum.at(H, (ij[:, 0], ij[:, 1]), Q[:, 1])
+            sunk, area = 0, 0.0
+            for sf in his:
+                P = np.asarray(sf.pos)
+                Tt = P[sf.tri][..., :3].astype(np.float64)
+                nrm = np.cross(Tt[:, 1] - Tt[:, 0], Tt[:, 2] - Tt[:, 0])
+                ar = np.linalg.norm(nrm, axis=1)
+                up = nrm[:, 1] > 0.995 * np.maximum(ar, 1e-12)
+                if not up.any():
+                    continue
+                ij = np.floor((Tt[up].reshape(-1, 3)[:, [0, 2]] - lo) / cell).astype(int)
+                okc = (ij >= 0).all(1) & (ij < np.array(H.shape)).all(1)
+                h = np.full(len(ij), -np.inf)
+                h[okc] = H[ij[okc, 0], ij[okc, 1]]
+                h = h.reshape(-1, 3)
+                near = np.isfinite(h).all(1) & (np.abs(Tt[up][:, :, 1] - h) < LAYER_CLEAR_M).all(1)
+                if not near.any():
+                    continue
+                tgt = {}
+                for f, hh in zip(np.asarray(sf.tri)[up][near], h[near]):
+                    for q, y in zip(f, hh):
+                        tgt[int(q)] = min(tgt.get(int(q), np.inf), y - LAYER_CLEAR_M)
+                P2 = P.copy()
+                qs = np.array(list(tgt), int)
+                P2[qs, 1] = np.minimum(P2[qs, 1], np.array([tgt[q] for q in qs]))
+                sf.pos = P2
+                sunk += int(near.sum())
+                area += float(ar[up][near].sum() / 2)
+            print(f"[tg_run] ground_clear: {sunk} of his faces ({area:.0f} m2) sunk {LAYER_CLEAR_M} m under our ground",
+                  file=sys.stderr)
+        return raw(materials, base, *a, **k)
+    assemble._chang_ground_clear = True
+    B.assemble = assemble
 
 
 # Fenryr's own ground (0.25).  It was left out (--ac-exclude) so trackgen's would replace it, but trackgen draws
@@ -634,10 +655,9 @@ def install():
                     print(f"[tg_run] {os.path.basename(str(path))}: {bs['moved_components']} board pieces moved "
                           f"clear of the face they overlapped", file=sys.stderr)
             if LAYER_CLEAR_M > 0 and os.path.basename(str(path)) == LAYER_KN5:
-                sk = _sink_on_our_ground(k)
                 lc = _layer_clear(k)
-                print(f"[tg_run] {LAYER_KN5}: {sk} faces sunk {LAYER_CLEAR_M} m under our ground, {lc} corners moved "
-                      f"to stand {LAYER_CLEAR_M} m clear of a parallel face", file=sys.stderr)
+                print(f"[tg_run] {LAYER_KN5}: {lc} corners moved to stand {LAYER_CLEAR_M} m clear of a parallel face",
+                      file=sys.stderr)
             if st["baked"]:
                 print(f"[tg_run] {os.path.basename(str(path))}: {st['baked']} mesh nodes baked to world "
                       f"({st['mirrored']} mirrored)", file=sys.stderr)
@@ -650,6 +670,8 @@ def install():
         _install_one_ground()
     if APRON_MEET:
         _install_apron_meet()
+    if LAYER_KN5 and LAYER_CLEAR_M > 0:
+        _install_ground_clear()
 
 
 # --ac-keepout (terraingen.keepout.Keepout) drops every imported triangle with a corner over our road or
