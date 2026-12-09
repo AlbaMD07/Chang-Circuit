@@ -40,6 +40,9 @@ $PY -c "import re,sys; m=re.search(r'loss ([0-9.]+) s', open('$G/gate_pitloss.lo
 PYTHONPATH="$PYTHONPATH:$R/../kuwait-f1-mod/tools/audit/community/audit" $K pit_system "$P/buriram.erp" "$G/pit_system.json" \
     > "$G/gate_pit_system.log" 2>&1
 $PY -c "import json,sys; d=json.load(open('$G/pit_system.json')); print('pit_system:', d['paths_checked'], 'paths,', len(d['paths_blocked']), 'blocked'); sys.exit(0 if d['paths_checked'] >= 25 and not d['paths_blocked'] else 1)" > "$G/gate_pitpaths.log" 2>&1 || G_FAIL="$G_FAIL pit_paths"
+# lesson 43: the pit limit ends past the exit's last bend before the hand-over (1.3.3: cars out of the pits flat out into it)
+PYTHONPATH="$PYTHONPATH:$R/tools/chang/audit" $K exit_bend_gate "$P/buriram.erp" > "$G/gate_exit_bend.log" 2>&1 \
+    || G_FAIL="$G_FAIL exit_bend"
 $K origin_test "chang=$P/buriram.erp" > "$G/gate_origin.log" 2>&1
 $PY -c "import re,sys; m=re.search(r'a line\+route: median +([-+0-9]+)', open('$G/gate_origin.log').read()); sys.exit(0 if m and abs(int(m.group(1))) <= 10 else 1)" \
     || G_FAIL="$G_FAIL origin"

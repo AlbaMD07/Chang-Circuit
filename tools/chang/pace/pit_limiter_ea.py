@@ -39,6 +39,12 @@ AFTER_LAST = {"pit_limiter_on": 98.5, "pitlane_exit_zone": 368.3, "pit_trigger_p
 
 # the user, B1: "the pitlane works fine going in and out": these end where B1's did if that is later than Bahrain's
 KEEP_END = ("pit_trigger_player", "pitlane_exit_zone", "pitlane_visibility")
+# lesson 43 (the user, 1.3.3: out of the pits "I couldn't turn right ... all cars crashed headed straight into the wall"):
+# Chang's exit road turns ~90 deg behind T1 (pit_1 s ~900-1000). With the limit ending 98 m after the last box (s 758),
+# the AI and the game's auto-drive of the player floor it to ~220 km/h before the bend and go straight on (the AI brakes
+# for brake lines, not for its pit block's speeds: KMT H38). B1's limit ran past the bend and the exit worked. So the
+# limit ends no earlier than EXIT_MARGIN_M past the end of any bend between the last box and the player's hand-over.
+from exit_bend import EXIT_MARGIN_M, exit_bend_end  # noqa: E402
 
 
 def boxes_m(res, pk, Lp):
@@ -72,6 +78,12 @@ def main(pkg, out):
     tm = bxml.parse(res[i_tm].fragments[0].data())
     by = {m.get("Name"): m for m in tm.root.find("MarkupList").elements()}
     lim0, lim1 = b0 - BEFORE_FIRST["pit_limiter_on"], b1 + AFTER_LAST["pit_limiter_on"]
+    s_hand = max(float(by["pit_trigger_player"].get("End")) * Lp, b1 + AFTER_LAST["pit_trigger_player"])
+    bend_end, bend_deg = exit_bend_end(pk, b1, s_hand)
+    exit_bend = {"bahrain_end_m": round(lim1, 1), "bend_end_m": bend_end and round(bend_end, 1), "bend_deg": round(bend_deg, 1)}
+    if bend_end is not None:
+        lim1 = max(lim1, bend_end + EXIT_MARGIN_M)
+    exit_bend["limit_end_m"] = round(lim1, 1)
     want = {"pit_limiter_on": (lim0, lim1),
             "pitlane_entry_zone": (b0 - BEFORE_FIRST["pitlane_entry_zone"], lim0),
             "pitlane_entry_osd": (b0 - BEFORE_FIRST["pitlane_entry_osd"], lim0),
@@ -79,7 +91,7 @@ def main(pkg, out):
             "pit_trigger_player": (b0 - BEFORE_FIRST["pit_trigger_player"], b1 + AFTER_LAST["pit_trigger_player"]),
             "pitlane_exit_zone": (lim1, b1 + AFTER_LAST["pitlane_exit_zone"]),
             "pitlane_visibility": (b0 - BEFORE_FIRST["pitlane_visibility"], b1 + AFTER_LAST["pitlane_visibility"])}
-    rep = {"pit_lane_m": round(Lp, 1), "boxes_m": [round(b0, 1), round(b1, 1)], "zones_m_old_new": {}}
+    rep = {"pit_lane_m": round(Lp, 1), "boxes_m": [round(b0, 1), round(b1, 1)], "exit_bend": exit_bend, "zones_m_old_new": {}}
     for nm, (a, b) in want.items():
         m = by[nm]
         if m.get("SplineName") != "pit_1" or not 0 < a < b < Lp:
@@ -118,7 +130,7 @@ def main(pkg, out):
     o.resources = res
     o.write(out / f"{CODE}.erp")
     (out.parent / "pit_limiter_ea.json").write_text(json.dumps(rep, indent=1, default=float))
-    print(json.dumps({k: rep[k] for k in ("pit_lane_m", "boxes_m", "zones_m_old_new")}, default=float))
+    print(json.dumps({k: rep[k] for k in ("pit_lane_m", "boxes_m", "exit_bend", "zones_m_old_new")}, default=float))
     print(json.dumps({k: prep[k] for k in ("910", "pit_s_old_new_median", "limiter_zone_kph", "kink_rule")}, default=float))
 
 

@@ -15,8 +15,8 @@ Install
    career weekends on another track (Kuwait). Grand Prix and Time Trial are not affected by that.
 
 Known issues
-- The pit speed limit starts later and ends earlier than in 1.0.0: it starts at EA's 80 sign after the pit entry bend
-  (no line is painted on the road there) and ends at EA's end-of-limit sign.
+- The pit speed limit starts later than in 1.0.0: it starts at EA's 80 sign after the pit entry bend (no line is
+  painted on the road there) and ends at EA's end-of-limit sign, just past the exit road's bend behind T1.
 - The walls are Chang's real barrier lines, closer to the track than 1.0.0's (a median 8 m closer where his stand first).
   Run-off you used to escape over may now end at a barrier.
 - The braking cue (red) is set by the lap sim; drive braking at the start of red and send a recording to confirm or
@@ -25,6 +25,10 @@ Known issues
   pit building.
 
 Changelog
+- 1.3.4 (B4.4): the pit exit. Out of the pits, the AI and your car (driven by the game until it hands you control)
+  went straight on into the wall at about 220 km/h: the speed limit ended before the exit road's 90-degree bend behind
+  T1 (since 1.1.0). The limit now ends 20 m past that bend, with its end board. The pit lane takes about 5 s longer
+  (a stop costs about 20 s; EA's tracks 12-28 s). Nothing else changed (ERS 0.65 / 0.3 as 1.3.3).
 - 1.3.3 (B4.3): ERS, the cheaper way. The race's medium deploy 0.65 (1.3.2: 0.6, 1.3.1: 0.7) and derate 0.3
   (was 0.2, EA's highest: Austria, Silverstone, Losail, Melbourne): above 270 km/h the power tapers off sooner,
   where it buys the least time. About 0.7 MJ a lap more than 1.3.1 for about half 1.3.2's lap-time cost.
