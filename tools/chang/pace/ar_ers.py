@@ -36,6 +36,10 @@ _, dep, der, tq, cap, net, use, dpk = rows[0]
 race = int(round(C.ERS_RACE_MJ_PER_KM * C.LAP_KM * 100) / 100 * 1e6)          # 6.47 MJ
 ers = {"MediumDeployFactor": dep, "MediumDerateFactor": der, "HarvestTorqueFactor": tq, "HarvestLimitMGUK": race,
        "HotLapDeployFactor": dep, "HotLapDerateFactor": der, "HarvestLimitQualifyingMGUK": int(cap * 1e6)}
+# Chang 1.3.2 (lesson 38): the user, 9 Dec ("lower the deploy energy rate so I don't have to LICO as much"): the race's
+# medium deploy at EA's lowest (0.6: Catalunya, Jeddah, Losail, Madrid; EA 0.6-0.9); qualifying (HotLap) keeps the rule's
+USER_MEDIUM_DEPLOY = 0.6
+ers["MediumDeployFactor"] = USER_MEDIUM_DEPLOY
 if len(sys.argv) > 2:
     ers.update(json.loads(Path(sys.argv[2]).read_text()).get("ers_override", {}))
 (C.WORK / "ers.json").write_text(json.dumps({"ers": ers, "donor_model": donor, "model": {"net_mj": net, "cap_use": use, "deploy_mj_per_km": dpk},

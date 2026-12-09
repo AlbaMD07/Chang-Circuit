@@ -25,6 +25,10 @@ Known issues
   pit building.
 
 Changelog
+- 1.3.2 (B4.2): ERS. The race's medium deploy is lower (factor 0.7 -> 0.6, the lowest EA uses: Catalunya,
+  Jeddah, Losail, Madrid), so medium uses about 0.9 MJ less a lap and the battery needs less lift and coast to
+  refill. Harvest, the race and qualifying caps, overtake and qualifying deploy are unchanged; the track is
+  1.3.1's, byte for byte.
 - 1.3.1 (B4.1): the pit lane. 1.3.0 let the race track's area run over the pit lane (0.5-1 m from the lane's
   centre along the whole box row, and over the entry and exit), so a car in the lane could be counted on the
   circuit and in the pit lane at once, which is what made "drive out" hand back control or turn the car round on
