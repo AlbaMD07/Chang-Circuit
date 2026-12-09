@@ -25,6 +25,10 @@ Known issues
   pit building.
 
 Changelog
+- 1.3.5 (B4.5): the AI slower. Every AI lap is 3% longer: the AI accelerates out of corners more lazily (the shape of
+  Kyalami's AI, which gave the right gap at Dubai) and is a little slower everywhere else. The braking cue (red) stays
+  inside EA's range at every corner (the hairpin's is unchanged; T1's comes about 18 m later, the others 5-19 m). The
+  pit exit fix of 1.3.4 is kept; ERS 0.65 / 0.3 as before.
 - 1.3.4 (B4.4): the pit exit. Out of the pits, the AI and your car (driven by the game until it hands you control)
   went straight on into the wall at about 220 km/h: the speed limit ended before the exit road's 90-degree bend behind
   T1 (since 1.1.0). The limit now ends 20 m past that bend, with its end board. The pit lane takes about 5 s longer

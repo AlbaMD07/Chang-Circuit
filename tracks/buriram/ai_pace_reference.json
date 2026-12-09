@@ -1,13 +1,22 @@
 {
  "_doc": "Chang's AI pace reference (constitution gate; Dubai lesson 47): the 2026 McLaren's dry, grip-1, ERS-1 records of build B1 (EA's level: ai_difficulty top step 1.118 against EA's 28 tracks p10-p90 1.101-1.130, p50 1.115; bottom step 1.375 against 1.355-1.428; braking within 4.5% of EA's by difficulty). Change only with a written reason in 'history'.",
- "mclaren_2026_top_lap_s": 63.312,
- "mclaren_2026_median_lap_s": 74.586,
+ "mclaren_2026_top_lap_s": 65.1,
+ "mclaren_2026_median_lap_s": 76.89,
  "tolerance_pct": 0.3,
  "history": [
   {
    "build": "B1",
    "date": "2026-12-04",
    "reason": "first reference: the level measured at EA's (ai_difficulty, brkcurve), line solved on Chang's own asphalt edges, laid out from the timing line (origin_test median -2 m)"
+  },
+  {
+   "build": "B4.5 (1.3.5)",
+   "date": "2026-12-09",
+   "from": [
+    63.312,
+    74.586
+   ],
+   "reason": "the user, 9 Dec, on 1.3.4: 'The AI is still too op for 60 difficulty I was using Bahrain set up with 50-32 ... started P5 and only won by 5 seconds' (their reference: AI best / user best ~1.027, a 9-13 s win; lesson 42 had asked for this race first). Every AI record reshaped (ai_shape.py, lesson 44): the min envelope of its own trace and Kyalami's implied car on Chang's line (Dubai 126-127: the records' shape is what moved the race AI), the hairpin's approach kept (route 1163-1523), scaled to +3.0% (+3.0..3.3% per record after each record's own braking and acceleration limits); the safety car's records too (fom_gate); every braking corner's red inside EA's range (cue_check). Deliberate."
   }
  ]
 }
