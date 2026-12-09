@@ -25,6 +25,10 @@ Known issues
   pit building.
 
 Changelog
+- 1.3.3 (B4.3): ERS, the cheaper way. The race's medium deploy 0.65 (1.3.2: 0.6, 1.3.1: 0.7) and derate 0.3
+  (was 0.2, EA's highest: Austria, Silverstone, Losail, Melbourne): above 270 km/h the power tapers off sooner,
+  where it buys the least time. About 0.7 MJ a lap more than 1.3.1 for about half 1.3.2's lap-time cost.
+  Harvest, the caps, overtake and qualifying unchanged; the track is 1.3.1's, byte for byte.
 - 1.3.2 (B4.2): ERS. The race's medium deploy is lower (factor 0.7 -> 0.6, the lowest EA uses: Catalunya,
   Jeddah, Losail, Madrid), so medium uses about 0.9 MJ less a lap and the battery needs less lift and coast to
   refill. Harvest, the race and qualifying caps, overtake and qualifying deploy are unchanged; the track is

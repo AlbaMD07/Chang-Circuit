@@ -36,10 +36,14 @@ _, dep, der, tq, cap, net, use, dpk = rows[0]
 race = int(round(C.ERS_RACE_MJ_PER_KM * C.LAP_KM * 100) / 100 * 1e6)          # 6.47 MJ
 ers = {"MediumDeployFactor": dep, "MediumDerateFactor": der, "HarvestTorqueFactor": tq, "HarvestLimitMGUK": race,
        "HotLapDeployFactor": dep, "HotLapDerateFactor": der, "HarvestLimitQualifyingMGUK": int(cap * 1e6)}
-# Chang 1.3.2 (lesson 38): the user, 9 Dec ("lower the deploy energy rate so I don't have to LICO as much"): the race's
-# medium deploy at EA's lowest (0.6: Catalunya, Jeddah, Losail, Madrid; EA 0.6-0.9); qualifying (HotLap) keeps the rule's
-USER_MEDIUM_DEPLOY = 0.6
+# Chang 1.3.3 (lessons 38-39): the user, 9 Dec ("lower the deploy energy rate so I don't have to LICO as much"; then
+# "build 0.65 / 0.3"): the race's medium deploy 0.65 and derate 0.3 (EA: deploy 0.6-0.9, derate 0-0.3, its top at
+# Austria, Silverstone, Losail, Melbourne). Derate cuts power only past 270 km/h, ~3x cheaper per MJ than deploy on
+# Chang's lap (42% above 270); qualifying (HotLap) keeps the rule's.
+USER_MEDIUM_DEPLOY = 0.65
+USER_MEDIUM_DERATE = 0.3
 ers["MediumDeployFactor"] = USER_MEDIUM_DEPLOY
+ers["MediumDerateFactor"] = USER_MEDIUM_DERATE
 if len(sys.argv) > 2:
     ers.update(json.loads(Path(sys.argv[2]).read_text()).get("ers_override", {}))
 (C.WORK / "ers.json").write_text(json.dumps({"ers": ers, "donor_model": donor, "model": {"net_mj": net, "cap_use": use, "deploy_mj_per_km": dpk},
