@@ -25,6 +25,13 @@ Known issues
   pit building.
 
 Changelog
+- 1.3.1 (B4.1): the pit lane. 1.3.0 let the race track's area run over the pit lane (0.5-1 m from the lane's
+  centre along the whole box row, and over the entry and exit), so a car in the lane could be counted on the
+  circuit and in the pit lane at once, which is what made "drive out" hand back control or turn the car round on
+  other tracks. Now the circuit's area stops inside the pit wall and the pit lane's starts there: no lane tarmac
+  in neither, none in both, every garage, box and the safety car in the pit lane only (pit-lane checks from Brno,
+  MotorLand and Dubai). The run-off left out of the circuit: 6 m2. Nothing you can see, the AI, ERS and the
+  layout unchanged.
 - 1.3.0 (B4): release polish. The main stand and pit building: Chang's buildings draw both sides of every face, so
   faces back to back flickered as well as faces laid on each other; every such pair now stands at least 6 cm apart
   (lessons from Kuwait and Dubai: 3 cm still flickered, 6 cm is clear), and his paddock slabs no longer lie on our

@@ -45,6 +45,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import minimum_filter1d
 from scipy.spatial import cKDTree
 
 from egoformats import bxml
@@ -58,7 +59,9 @@ from kuwaitpkg.pkgfmt import Pkg, Val, get_path, set_path
 SEP_MIN_M = 5.0          # the pit lane is apart from the track where its edge is this far from pit_1, or a wall between
 WALL_SEARCH_M = 8.0      # a wall this close to pit_1 on the track's side is the pit wall
 LANE_HALF_M = 3.0        # the pit lane's half width on the track's side (pit_1 to its edge; measured 2.4-3.3 m)
-OVERLAP_M = 0.3          # the pit list ends this far past the pit wall (no gap a car could fall into)
+OVERLAP_M = 1.0          # the pit list ends this far past the pit wall (no gap a car could fall into); Chang B4.1
+                         # (lesson 37): 1.0, = IN_WALL_M, so the two lists meet inside the wall (0.3 left the wall's
+                         # ends open: 0.4-0.7 m of lane asphalt in neither list at s 394-404 and 1152-1160)
 OPEN_OVERLAP_M = 6.0     # and this far past the half-way line where no wall stands: the two lists' straight edges
                          # between sections spaced differently left 78 m2 of ground in neither (lint trackspace.reach)
 GARAGE_M = 30.0
@@ -69,6 +72,14 @@ PIT_STEP_M = 10.0       # 0.48: a pit section every this far along pit_1 (Kyalam
 NORMAL_SMOOTH_M = 4.0   # pit_1's normal averaged over +-this for the sections
 WALL_GAP_M = 6           # 0.48: gaps in the pit wall shorter than this (m) count as wall (spikes at s 250-300)
 EDGE_KEEP_M = 1.0       # 0.48: the pit list stops this short of the track's edge
+MAIN_STEP_M = 5.0       # Chang B4.1 (lesson 37): a main volume that reaches the pit lane is split into pieces this long
+                        # before the cut, so the cut edge follows the wall and the half-way line, not a 28 m chord
+                        # inside them (the chords left 257 m2 of reachable ground in neither list, lint trackspace.reach)
+MAIN_NEAR_M = 60.0      # ... a main volume with a point this close to pit_1, inside the stretch where it is apart
+ROAD_KEEP_M = 5.0       # ... the pit list's garage side stops this short of any race road
+IN_WALL_M = 1.0         # Chang B4.1 (lesson 37, Brno's pit_space_brno.py): where a wall stands, the main list stops this
+                        # far inside it from its lane face, never past half way to the track, so the straight volume
+                        # edges between sections never reach the lane (on the face: 0.6-0.9 m over it at s 1122-1142)
 
 
 def P3(s):
@@ -143,13 +154,33 @@ def main(pkg, gd, out):
             if wt.query(F.P[i] + toward * d)[0] < 0.35:
                 wall[i] = d
                 break
-    from scipy.ndimage import minimum_filter1d
     wall = minimum_filter1d(wall, size=WALL_GAP_M + 1, mode="nearest")   # 0.48: a gap in the wall shorter than this is wall
     apart = (edge > SEP_MIN_M) | (wall < edge)              # apart: far from the track, or a wall between
     bound = np.where(wall < edge, wall, (LANE_HALF_M + edge) / 2)
+    main_bound = np.where(wall < edge, np.minimum(wall + IN_WALL_M, (wall + edge) / 2), bound)
+    # Chang B4.1 (lesson 37): the wall's line held MAIN_STEP_M into each opening in the pit wall, so the main list meets
+    # the wall's end square, not along a chord from the wall to the opening's half-way line (s 400: 6-15 m uncovered)
+    main_bound = minimum_filter1d(main_bound, size=int(2 * MAIN_STEP_M / STEP_M) + 1, mode="nearest")
+    # Chang B4.1: on the garages' side the pit list reaches GARAGE_M along the whole separated lane (Bahrain 40 m), not
+    # only along the boxes, stopping ROAD_KEEP_M short of any race road (behind the lane at the entry, s 100-110, the
+    # ground 12-24 m out was held by main volumes over the lane before they were cut)
+    garage_free = np.zeros(n)
+    for i in range(n):
+        prev = np.inf
+        for d in np.arange(0.0, GARAGE_M + 0.01, 1.0):
+            q = F.P[i] + garage_side * F.N[i] * d
+            dc, j = ctree.query(q)
+            lat_c = float(np.dot(q - C[j], Nc[j]))
+            road = abs(lat_c) - (WL[j] if lat_c > 0 else WR[j])
+            if road < ROAD_KEEP_M and road < prev and d > 0:     # nearing a race road (not the one the lane runs beside)
+                break
+            prev = road
+            garage_free[i] = d
     rep = {"garage_side": int(garage_side), "boxes_s": [round(v, 1) for v in s_box], "box_lat": round(abs(box_lat), 2),
            "apart_s": [float(F.ss[apart].min()), float(F.ss[apart].max())] if apart.any() else None,
-           "walled_m": int(np.sum(apart & (wall < edge)) * STEP_M)}
+           "walled_m": int(np.sum(apart & (wall < edge)) * STEP_M),
+           "profile_5m": [[round(float(F.ss[i]), 1), round(float(edge[i]), 1), round(float(min(wall[i], 99)), 1),
+                           round(float(bound[i]), 1), bool(apart[i])] for i in range(0, n, 5)]}   # s, edge, wall, bound, apart
 
     def tlat(xz):                                           # (index, s, lateral towards the track, distance)
         i, s, lat, d = F.at(xz)
@@ -168,7 +199,51 @@ def main(pkg, gd, out):
                 b = m
         return inner + (outer - inner) * a
 
+    def clip_local(inner, outer, lims):
+        """Chang B4.1 (lesson 37): the point on inner->outer where it crosses lims at its own place on pit_1 (the bound
+        where the section crosses the lane, not where its far outer point projects: a section crossing at the wall's
+        end, its outer point over the wall's gap, was cut at the gap's half-way line, 12 m short of the wall)."""
+        g = lambda q: tlat(q[[0, 2]])[2] - lims[tlat(q[[0, 2]])[0]]
+        side_in = g(inner) > 0
+        a, b = 0.0, 1.0
+        for _ in range(40):
+            m = (a + b) / 2
+            if (g(inner + (outer - inner) * m) > 0) == side_in:
+                a = m
+            else:
+                b = m
+        return inner + (outer - inner) * a
+
     doc = bxml.parse(next(r for r in res if r.name.endswith(".trackspacedata")).fragments[0].data())
+
+    # Chang B4.1 (lesson 37): split the main volumes that reach the separated pit lane into MAIN_STEP_M pieces, every
+    # point on the straight lines between the volume's own two sections (the track limits and outer edges unchanged)
+    mvl = next(vl for vl in doc.root.elements("VolumeList") if vl.get("type") == "main")
+    mvols = list(mvl.elements())
+    assert len(mvl.children) == len(mvols), "main list holds more than volumes"
+    split, out_vols = 0, []
+    for v in mvols:
+        g0, g1 = v.find("Gates").elements()
+        a = {k: P3(g0.get(f"point{k}")) for k in (1, 2, 3, 4)}
+        b = {k: P3(g1.get(f"point{k}")) for k in (1, 2, 3, 4)}
+        near = [F.at(q[[0, 2]]) for q in list(a.values()) + list(b.values())]
+        hit = any(apart[i] and d < MAIN_NEAR_M for i, _, _, d in near)
+        length = np.linalg.norm(((a[2] + a[3]) / 2 - (b[2] + b[3]) / 2)[[0, 2]])
+        n = int(np.ceil(length / MAIN_STEP_M)) if hit else 1
+        if n <= 1:
+            out_vols.append(v)
+            continue
+        split += 1
+        for k in range(n):
+            nv = copy.deepcopy(v)
+            for g, f in zip(nv.find("Gates").elements(), (k / n, (k + 1) / n)):
+                for j in (1, 2, 3, 4):
+                    g.set(f"point{j}", fmt(a[j] + (b[j] - a[j]) * f))
+            out_vols.append(nv)
+    for k, v in enumerate(out_vols):
+        v.set("id", str(k))
+    mvl.children = out_vols
+    mvl.set("numVolumes", str(len(out_vols)))
     cache, stats = {}, {"main_clipped": 0, "pit_track_side_clipped": 0, "pit_garage_side_widened": 0}
 
     def fix(gate, kind):
@@ -178,12 +253,15 @@ def main(pkg, gd, out):
             new = dict(p)
             for o, li in ((1, 2), (4, 3)):
                 i, s, lat, d = tlat(p[o][[0, 2]])
-                if not apart[i] or d > 40:
+                # Chang B4.1 (lesson 37): a point more than 40 m away is skipped only on the track's side; tsreach
+                # threw main sections' outer points 48-62 m past pit_1 onto the garages' side (s 375, 1000), and the
+                # skip left those quads over the lane
+                if not apart[i] or (d > 40 and lat > bound[i]):
                     continue
                 if kind == "main":
                     _, _, lat_in, _ = tlat(p[li][[0, 2]])
-                    if lat < bound[i] and lat_in > bound[i] + 0.5:
-                        new[o] = clip(p[li], p[o], bound[i])
+                    if lat < main_bound[i] and lat_in > main_bound[i] + 0.5:
+                        new[o] = clip_local(p[li], p[o], main_bound)
                         stats["main_clipped"] += 1
                 else:
                     ov = OVERLAP_M if wall[i] < edge[i] else OPEN_OVERLAP_M
@@ -194,10 +272,11 @@ def main(pkg, gd, out):
                         if tlat(p[li][[0, 2]])[2] > lim - 0.25:
                             new[li] = clip(mid, p[li], lim - 0.25)
                         stats["pit_track_side_clipped"] += 1
-                    elif lat < 0 and s_box[0] - BOX_PAD_M <= s <= s_box[1] + BOX_PAD_M and -lat < GARAGE_M:
+                    elif lat < 0 and -lat < (target := GARAGE_M if s_box[0] - BOX_PAD_M <= s <= s_box[1] + BOX_PAD_M
+                                             else garage_free[i]) - 0.5:
                         mid = (p[2] + p[3]) / 2
                         u = (p[o] - mid) / np.linalg.norm(p[o] - mid)
-                        k = (GARAGE_M + lat) / max(1e-6, -tlat((p[o] + u)[[0, 2]])[2] + lat)   # metres along u per lateral metre
+                        k = (target + lat) / max(1e-6, -tlat((p[o] + u)[[0, 2]])[2] + lat)   # metres along u per lateral metre
                         new[o] = p[o] + u * k
                         stats["pit_garage_side_widened"] += 1
             cache[key] = {f"point{k}": fmt(v) for k, v in new.items()}
@@ -271,6 +350,7 @@ def main(pkg, gd, out):
     enc = bxml.encode_stream if bxml.is_stream_bxml(raw) else bxml.encode_table
     res[by[tsr.name]] = Resource.like(tsr.name, tsr, [enc(doc)])
     rep.update(stats)
+    rep["main_volumes"] = {"from": len(mvols), "to": len(out_vols), "split": split}
 
     # the safety car: in the box row SC_AFTER_BOX_M past the last box, facing along the lane
     scr = next(r for r in res if r.name.endswith(f"/{CODE}-safety_car.layer"))

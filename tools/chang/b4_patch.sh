@@ -28,6 +28,10 @@ $K kuwaitpkg.tsreach --base "$SRC" --out "$G/tr" --tag "$(grep -o "\"version\": 
     > "$G/ts_span.log" 2>&1 || { tail -20 "$G/ts_span.log"; exit 1; }
 cut -c1-200 "$G/ts_span.log" | tail -1
 rm -rf "${G:?}/tr"
+# lesson 37: tsreach and ts_span undo pit_space's cut at the pit wall (main volumes over the lane): pit_space again
+log "pit lane track space (pit_space)"
+$K pit_space "$G/zn/package" "$GD" "$G/ps/package" > "$G/pit_space.log" 2>&1 || { tail -20 "$G/pit_space.log"; exit 1; }
+rm -rf "${G:?}/zn"; mv "$G/ps" "$G/zn"
 log "terrain geometry (layered faces separated)"
 $PY "$R/tools/chang/scenery/terrain_swap.py" "$G/zn/package" "$TERRAIN" "$G/ts/package" > "$G/terrain_swap.log" 2>&1 \
     || { tail -20 "$G/terrain_swap.log"; exit 1; }
@@ -35,42 +39,12 @@ tail -1 "$G/terrain_swap.log"
 log "crowd (replace)"
 $K crowd_seats "$G/ts/package" "$GD" "$P" > "$G/crowd.log" 2>&1 || { tail -20 "$G/crowd.log"; exit 1; }
 tail -1 "$G/crowd.log" | cut -c1-200
-rm -rf "${G:?}/zn" "${G:?}/ts"
+rm -rf "${G:?}/ts"
 log "layered faces"
 ( cd "$PK" && $PY -c "import sys; sys.path.insert(0, '$R/tools/chang'); import kmt_run; kmt_run.install(); import egoformats.track as T; T.CODE = 'buriram'; sys.path.insert(0, '$R/tools/chang/scenery'); import layered_faces as LF; LF.TOL_M = 0.06; LF.main('$P', '$G/layered_hits.json')" ) \
     > "$G/layered_faces.json" 2>/dev/null
 head -7 "$G/layered_faces.json"
 
-log "lint"
-$K kuwaitpkg.lint --pkg "$P" --gamedata "$GD" --out "$G/lint" > "$G/lint.log" 2>&1 || true
-sed -n 3p "$G/lint/LINT.md"
-grep -E "^\| [a-z]" "$G/lint/LINT.md" | grep -v "| PASS |" | cut -c1-200
-
-log "gates (the same as build_b2.sh's)"
-B="$R/third_party_private/game/2025_asset_groups/environment_package/tracks/bahrain"
-G_FAIL=""
-grep -E "^\| [a-z.]+ \| \*\*FAIL" "$G/lint/LINT.md" > "$G/gate_lint.log" && G_FAIL="$G_FAIL lint"
-$K barrier_gate "$P" > "$G/gate_barriers.log" 2>&1 || G_FAIL="$G_FAIL barriers"
-$K pace_gate "$P/buriram.erp" "$R/tracks/buriram/ai_pace_reference.json" > "$G/gate_pace.log" 2>&1 || G_FAIL="$G_FAIL pace"
-$K fom_gate "$P/buriram.erp" > "$G/gate_fom.log" 2>&1 || G_FAIL="$G_FAIL fom"
-$K pkg_audit "$P" --bahrain "$B/bahrain_common.erp" --b2 "$R/vendor/kuwait-f1-mod/game_files/decoded/b2pkg" \
-    --json "$G/pkg_audit.json" > "$G/gate_pkg.log" 2>&1 || G_FAIL="$G_FAIL pkg_audit"
-( cd "$PK" && PACE_WORK="$PW" $PY "$R/tools/chang/pace/brakeline_fix.py" "$P" --check ) > "$G/gate_brakelines.log" 2>&1 \
-    || G_FAIL="$G_FAIL brakelines"
-( cd "$PK" && PACE_WORK="$PW" $PY "$R/tools/chang/pace/zone_end_fix.py" "$P" --check ) > "$G/gate_zones.log" 2>&1 \
-    || G_FAIL="$G_FAIL zones"
-( cd "$PK" && PACE_WORK="$PW" $PY "$R/tools/chang/pace/pitloss.py" "$P/buriram.erp" ) > "$G/gate_pitloss.log" 2>&1
-$PY -c "import re,sys; m=re.search(r'loss ([0-9.]+) s', open('$G/gate_pitloss.log').read()); sys.exit(0 if m and 12.4 <= float(m.group(1)) <= 28.4 else 1)" \
-    || G_FAIL="$G_FAIL pitloss"
-# lesson 33 (Dubai 118, 123): every garage -> box -> lane path and the AI pit route clear of collision walls (KMT pit_system)
-PYTHONPATH="$PYTHONPATH:$R/../kuwait-f1-mod/tools/audit/community/audit" $K pit_system "$P/buriram.erp" "$G/pit_system.json" \
-    > "$G/gate_pit_system.log" 2>&1
-$PY -c "import json,sys; d=json.load(open('$G/pit_system.json')); print('pit_system:', d['paths_checked'], 'paths,', len(d['paths_blocked']), 'blocked'); sys.exit(0 if d['paths_checked'] >= 25 and not d['paths_blocked'] else 1)" > "$G/gate_pitpaths.log" 2>&1 || G_FAIL="$G_FAIL pit_paths"
-$K origin_test "chang=$P/buriram.erp" > "$G/gate_origin.log" 2>&1
-$PY -c "import re,sys; m=re.search(r'a line\+route: median +([-+0-9]+)', open('$G/gate_origin.log').read()); sys.exit(0 if m and abs(int(m.group(1))) <= 10 else 1)" \
-    || G_FAIL="$G_FAIL origin"
-cat "$G/gate_barriers.log" "$G/gate_pace.log" "$G/gate_fom.log"; tail -1 "$G/gate_pkg.log"; tail -1 "$G/gate_origin.log"
-cut -c1-120 "$G/gate_brakelines.log" | tail -1; cut -c1-60 "$G/gate_zones.log"; tail -1 "$G/gate_pitloss.log"; cat "$G/gate_pitpaths.log"
-if [ -n "$G_FAIL" ]; then log "GATES FAILED:$G_FAIL (no zip)"; exit 1; fi
+sh tools/chang/gates.sh "$P" "$G" "$G/zn/pit_space.json" || exit 1
 echo "$P" > "$H/final_package.txt"
-log "gates PASS; done: $P"
+log "done: $P"

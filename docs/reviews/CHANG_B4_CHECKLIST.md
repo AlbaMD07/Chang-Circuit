@@ -28,7 +28,7 @@ Every B3 check that B4 does not touch stands as in `CHANG_B3_CHECKLIST.md`.
 | Placed objects within 6 cm of his building | not measured | EA concrete barriers 3.9-5.8 cm, 53 m2, ground level |
 | `trackspace.reach` | 160 m2 | 7 m2 |
 | `trackspace.overlap` | 0 (excused if not) | 0 |
-| Pit-lane area also in main volumes | 53% | 61% (EA Bahrain 63%) |
+| Pit-lane area also in main volumes | 53% | 61%: **a regression** (main volumes over the lane, lesson 37), fixed in B4.1 (`CHANG_B41_CHECKLIST.md`) |
 | Crowd | 13,484 | 13,413 |
 | Texts (names, laps 67, corners 12, 4.554 km / 2.830 mi, no lap record invented) | checked | unchanged |
 | ERS | Chang's own | unchanged; braking harvest at the MGU-K limit, torque factor at EA's top |
